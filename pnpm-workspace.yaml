@@ -1,6 +1,7 @@
 packages:
   - "packages/*"
   - "playground"
+  - "poc"
 minimumReleaseAgeExclude:
   - "@rollup/rollup-android-arm-eabi@4.71.0"
   - "@rollup/rollup-android-arm64@4.71.0"
