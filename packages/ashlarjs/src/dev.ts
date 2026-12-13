@@ -15,6 +15,7 @@ import {
   type RouteKind,
   type RouteRow,
 } from "./dev-pages.ts";
+import { requestLogger } from "./dev-log.ts";
 import { ashlarVersion, c, header, PACKAGE_ROOT, sym, versionOf } from "./term.ts";
 
 export type { DevPluginOptions } from "./dev-pages.ts";
@@ -159,6 +160,12 @@ export function devPlugin(options: DevPluginOptions): Plugin {
         res.setHeader("cache-control", "no-store");
         res.end(body);
       };
+
+      // First, so its timing covers the whole request.
+      if (options.logRequests) {
+        const logger = server.config.logger;
+        server.middlewares.use(requestLogger((line) => logger.info(line), [DEV_OVERVIEW_PATH]));
+      }
 
       server.middlewares.use((req, res, next) => {
         if (req.method !== "GET" && req.method !== "HEAD") return next();

@@ -58,6 +58,8 @@ export type AshlarViteOptions = {
    * route `preload`; `ashlar build` records those too.
    */
   redirects?: RedirectsConfig;
+  /** Log each page and endpoint request in `vp dev` (method, path, status, time). Default `true`. */
+  devLog?: boolean;
 };
 
 async function cloudflarePlugin(): Promise<Plugin[]> {
@@ -215,6 +217,7 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     i18n: runtimeConfig.i18n,
     redirects: runtimeConfig.redirects,
     siteUrl: runtimeConfig.siteUrl,
+    logRequests: options.devLog ?? true,
   });
 
   const hostPlugins: PluginOption[] =

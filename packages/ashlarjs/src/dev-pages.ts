@@ -17,6 +17,8 @@ export type DevPluginOptions = {
   i18n: I18nConfig | null;
   redirects: Redirect[];
   siteUrl: string | null;
+  /** Log page and endpoint requests to the terminal. */
+  logRequests: boolean;
 };
 
 export type RouteKind = "page" | "layout" | "endpoint" | "not-found";
