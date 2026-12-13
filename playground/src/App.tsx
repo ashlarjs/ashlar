@@ -3,7 +3,9 @@ import { Button } from "@ashlar-ui/ui/components/button";
 import { Title } from "@solidjs/meta";
 import { useIsRouting, useLocation } from "@solidjs/router";
 import { AshlarRuntime } from "ashlarjs";
+import { i18n, LocaleAlternates, useLocale, useLocalePath } from "ashlarjs/i18n";
 import { createSignal, For, Loading, type ParentProps } from "solid-js";
+import { LOCALE_LABELS, t, type Locale } from "./i18n/messages";
 import { paths, Router } from "./router";
 import "./styles.css";
 
@@ -21,6 +23,8 @@ const linkClass =
 function RootLayout(props: ParentProps) {
   const isRouting = useIsRouting();
   const location = useLocation();
+  const locale = useLocale();
+  const lp = useLocalePath();
   const [sidebarClicks, setSidebarClicks] = createSignal(0);
   const [dark, setDark] = createSignal(true);
 
@@ -34,11 +38,12 @@ function RootLayout(props: ParentProps) {
     <div class="flex min-h-screen bg-background text-foreground">
       <Title>AshlarJS · SolidJS 2 Native Meta-Framework</Title>
       <AshlarRuntime />
+      <LocaleAlternates />
       <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col justify-between bg-shell p-4">
         <div class="flex flex-col gap-6">
           <div class="flex items-center justify-between px-2">
             <a
-              href={paths()}
+              href={lp(paths())}
               class="flex items-center gap-2 text-ui-lg font-semibold tracking-tight text-foreground"
             >
               <span class="grid size-6 place-items-center rounded-lg bg-foreground text-ui-xs font-bold text-background">
@@ -50,20 +55,25 @@ function RootLayout(props: ParentProps) {
           </div>
 
           <nav class="flex flex-col gap-1">
-            <div class="px-2 pb-1 text-ui-xs font-medium text-muted-foreground">Overview</div>
-            <a href={paths()} class={linkClass}>
-              Home
+            <div class="px-2 pb-1 text-ui-xs font-medium text-muted-foreground">
+              {t(locale(), "overview")}
+            </div>
+            <a href={lp(paths())} class={linkClass} data-testid="nav-home">
+              {t(locale(), "home")}
             </a>
-            <a href={paths.guide()} class={linkClass}>
-              Guide (.mdx)
+            <a href={lp(paths.guide())} class={linkClass}>
+              {t(locale(), "guide")}
             </a>
 
-            <div class="mt-4 px-2 pb-1 text-ui-xs font-medium text-muted-foreground">
-              AshlarUI Components
+            <div
+              class="mt-4 px-2 pb-1 text-ui-xs font-medium text-muted-foreground"
+              data-testid="nav-components"
+            >
+              {t(locale(), "components")}
             </div>
             <For each={DOC_ITEMS}>
               {(item) => (
-                <a href={paths.docs(item.slug)} class={linkClass}>
+                <a href={lp(paths.docs(item.slug))} class={linkClass}>
                   {item.title}
                 </a>
               )}
@@ -71,6 +81,20 @@ function RootLayout(props: ParentProps) {
           </nav>
         </div>
 
+        <nav class="mb-3 flex flex-wrap gap-1 px-1" aria-label={t(locale(), "language")}>
+          <For each={i18n?.locales ?? []}>
+            {(code) => (
+              <a
+                href={lp(location.pathname + location.search, code)}
+                hreflang={code}
+                data-testid={`lang-${code}`}
+                class={`rounded-lg px-2 py-1 text-ui-2xs transition hover:bg-secondary ${code === locale() ? "bg-secondary font-medium text-foreground" : "text-muted-foreground"}`}
+              >
+                {LOCALE_LABELS[code as Locale]}
+              </a>
+            )}
+          </For>
+        </nav>
         <div class="surface-card p-3.5">
           <div class="text-ui-xs font-medium text-foreground">Persistent Root State</div>
           <p class="mt-1 text-ui-xs text-muted-foreground">

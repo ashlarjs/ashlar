@@ -6,7 +6,13 @@ import { defineConfig } from "vite-plus";
 const ashlarPackages = path.resolve(import.meta.dirname, "../../sidebar-index/ashlar-ui/packages");
 
 export default defineConfig({
-  plugins: [ashlar(), tailwindcss()],
+  plugins: [
+    ashlar({
+      i18n: { locales: ["en", "zh-hant", "ja"], defaultLocale: "en" },
+      siteUrl: "https://ashlarjs.dev",
+    }),
+    tailwindcss(),
+  ],
   resolve: {
     dedupe: ["solid-js", "@solidjs/web"],
     alias: {

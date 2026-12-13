@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createBuilder, createServer, type InlineConfig } from "vite-plus";
+import { localizePath, type I18nConfig } from "./i18n-core.ts";
 import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
 
 export type PrerenderOptions = {
@@ -125,11 +126,17 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   });
 
   const pages = new Set<string>();
+  let i18n: I18nConfig | null = null;
   const endpoints = new Map<string, string>(); // url -> pattern
   const dynamic: string[] = [];
   const warnings: string[] = [];
 
   try {
+    i18n = (
+      (await vite.ssrLoadModule("virtual:ashlarjs/config")) as {
+        default: { i18n: I18nConfig | null };
+      }
+    ).default.i18n;
     const manifest = (await vite.ssrLoadModule("virtual:file-routes")) as {
       default: ManifestEntry[];
     };
@@ -201,8 +208,13 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   };
   const origin = "http://ashlar.prerender";
 
+  // Every SSG page in every locale (`/docs/x`, `/ja/docs/x`, ...). Endpoints stay unprefixed.
+  const allPages = i18n
+    ? [...pages].flatMap((url) => i18n!.locales.map((locale) => localizePath(url, locale, i18n)))
+    : [...pages];
+
   const writtenPages: string[] = [];
-  for (const url of [...pages].sort()) {
+  for (const url of [...new Set(allPages)].sort()) {
     const res = await handleRequest(new Request(origin + url), { renderMode: "async" });
     if (res.status !== 200) {
       warnings.push(`${url} rendered with status ${res.status} — skipped.`);

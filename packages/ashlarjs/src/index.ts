@@ -10,3 +10,13 @@ export {
 export { AshlarRuntime } from "./runtime.tsx";
 export { endpointParams } from "./endpoints.ts";
 export type { TocHeading } from "./mdx.ts";
+export {
+  documentLocale,
+  extractLocale,
+  localeRouting,
+  localizePath,
+  LocaleAlternates,
+  useLocale,
+  useLocalePath,
+  type I18nConfig,
+} from "./i18n.tsx";

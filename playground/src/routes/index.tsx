@@ -1,21 +1,23 @@
 import { Meta, Title } from "@solidjs/meta";
 import { defineFileRoute } from "@solidjs/router/fs";
 import { ssg } from "ashlarjs";
+import { useLocalePath } from "ashlarjs/i18n";
 import { paths } from "../router";
 
 export const route = defineFileRoute("/", { info: ssg() });
 
 export default function HomePage() {
+  const lp = useLocalePath();
   const cards = [
     {
       title: "Try Calendar + Mobile Query State",
       desc: "Opens /docs/calendar?device=mobile — a prerendered page that still honors the query.",
-      href: `${paths.docs("calendar")}?device=mobile`,
+      href: lp(`${paths.docs("calendar")}?device=mobile`),
     },
     {
       title: "Open Native MDX Route",
       desc: "Compiles guide.mdx straight into SolidJS 2 JSX with live interactive components.",
-      href: String(paths.guide()),
+      href: lp(paths.guide()),
     },
   ];
   return (

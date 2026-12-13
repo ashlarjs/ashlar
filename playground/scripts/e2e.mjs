@@ -172,6 +172,55 @@ try {
   );
   check("no page errors (direct loads)", p2errors.length === 0, p2errors.join(" | ").slice(0, 300));
 
+  // 7. i18n: locale-prefixed SSG pages, switcher, hreflang, client nav within a locale
+  const p3 = await browser.newPage();
+  const p3errors = [];
+  p3.on("pageerror", (e) => p3errors.push(String(e)));
+  const rJa = await p3.goto(`${base}/ja/docs/calendar?device=mobile`);
+  check("i18n: /ja page served statically", rJa.headers()["x-served"] === "static");
+  await p3.waitForFunction(() => document.documentElement.hasAttribute("data-ashlar-hydrated"));
+  check("i18n: <html lang=ja>", (await p3.getAttribute("html", "lang")) === "ja");
+  check(
+    "i18n: Japanese nav text",
+    (await text(p3, '[data-testid="nav-components"]')) === "AshlarUI コンポーネント",
+  );
+  check(
+    "i18n: localized sidebar link active",
+    (await p3.getAttribute('aside a[href="/ja/docs/calendar"]', "data-active")) !== null,
+  );
+  check(
+    "i18n: query restored on locale SSG page",
+    (await p3.locator('[data-device="mobile"]').count()) === 1,
+  );
+  check(
+    "i18n: 4 hreflang alternates",
+    (await p3.locator('link[rel="alternate"][hreflang]').count()) === 4,
+  );
+  await p3.click('[data-testid="lang-zh-hant"]');
+  await p3.waitForFunction(() => document.documentElement.lang === "zh-hant");
+  check(
+    "i18n: switcher keeps path + query",
+    p3.url().endsWith("/zh-hant/docs/calendar?device=mobile"),
+    p3.url(),
+  );
+  check(
+    "i18n: nav re-rendered in zh-hant",
+    (await text(p3, '[data-testid="nav-components"]')) === "AshlarUI 元件",
+  );
+  await p3.click('aside a[href="/zh-hant/docs/button"]');
+  await p3.waitForFunction(() => document.querySelector("h1")?.textContent === "Button");
+  check("i18n: client nav stays in locale", p3.url().endsWith("/zh-hant/docs/button"), p3.url());
+  await p3.click('[data-testid="lang-en"]');
+  await p3.waitForFunction(() => document.documentElement.lang === "en");
+  check(
+    "i18n: default locale has no prefix",
+    p3.url().endsWith("/docs/button") && !p3.url().includes("/en/"),
+    p3.url(),
+  );
+  const rJa404 = await p3.goto(`${base}/ja/nope`);
+  check("i18n: unknown localized route -> 404", rJa404.status() === 404);
+  check("i18n: no page errors", p3errors.length === 0, p3errors.join(" | ").slice(0, 300));
+
   // 6. Prerendered endpoints
   const md = await fetch(`${base}/docs/button.md`);
   check(

@@ -6,6 +6,7 @@ import { fileRoutes } from "filesystem-routing/vite";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import type { Plugin, PluginOption } from "vite-plus";
+import { validateI18n, type I18nConfig } from "./i18n-core.ts";
 import { rehypeAshlarShiki, remarkAshlarHead, remarkAshlarToc } from "./mdx.ts";
 
 type SolidOptions = NonNullable<Parameters<typeof solid>[0]>;
@@ -27,7 +28,17 @@ export type AshlarViteOptions = {
   routes?: FileRoutesOptions;
   /** Extra MDX remark/rehype plugins, appended after AshlarJS's. */
   mdx?: Pick<MdxOptions, "remarkPlugins" | "rehypePlugins">;
+  /**
+   * Locale-prefixed URLs: the default locale has no prefix (`/docs/x`), others
+   * do (`/ja/docs/x`). Spread `localeRouting()` from `ashlarjs/i18n` into
+   * `createRouter`; `ashlar build` prerenders every SSG page per locale.
+   */
+  i18n?: I18nConfig;
+  /** Canonical origin, e.g. `https://ashlarui.com` (hreflang, sitemap helpers). */
+  siteUrl?: string;
 };
+
+const CONFIG_ID = "virtual:ashlarjs/config";
 
 const GENERATED_DIR = ".ashlar";
 
@@ -92,6 +103,18 @@ function writeGeneratedEntries(root: string, start: StartOptions | undefined) {
  */
 export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
   const generated = writeGeneratedEntries(process.cwd(), options.start);
+  if (options.i18n) validateI18n(options.i18n);
+  const runtimeConfig = { i18n: options.i18n ?? null, siteUrl: options.siteUrl ?? null };
+
+  const configPlugin: Plugin = {
+    name: "ashlarjs:config",
+    resolveId(id) {
+      if (id === CONFIG_ID) return "\0" + CONFIG_ID;
+    },
+    load(id) {
+      if (id === "\0" + CONFIG_ID) return `export default ${JSON.stringify(runtimeConfig)};`;
+    },
+  };
 
   const entriesPlugin: Plugin = {
     name: "ashlarjs:entries",
@@ -137,5 +160,5 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     extensions: options.routes?.extensions ?? ["tsx", "ts", "mdx"],
   });
 
-  return [entriesPlugin, mdxPlugin, solidPlugin, routesPlugin];
+  return [entriesPlugin, configPlugin, mdxPlugin, solidPlugin, routesPlugin];
 }

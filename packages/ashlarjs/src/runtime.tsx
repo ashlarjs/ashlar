@@ -1,5 +1,7 @@
 import { useNavigate } from "@solidjs/router";
-import { onHydrationEnd } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { createEffect, onHydrationEnd } from "solid-js";
+import { useLocale } from "./i18n.tsx";
 
 const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
 
@@ -11,17 +13,28 @@ const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
  * - marks `<html data-ashlar-hydrated>` (handy for tests and tooling), and
  * - moves an SSG page from its build-time URL back to the visitor's real URL
  *   (query string + hash) as a replace navigation without scrolling.
+ * It also keeps `<html lang>` in sync across client navigations (i18n).
+ *
+ * The component creates the same reactive graph on server and client (no
+ * early return on the server): extra client-only computations would shift
+ * hydration ids and break lazy route hydration.
  */
 export function AshlarRuntime() {
-  if (typeof window === "undefined") return null;
   const navigate = useNavigate();
-  onHydrationEnd(() => {
-    document.documentElement.setAttribute("data-ashlar-hydrated", "");
-    const w = window as unknown as Record<string, unknown>;
-    const restore = w[RESTORE_KEY];
-    if (typeof restore !== "string") return;
-    delete w[RESTORE_KEY];
-    navigate(restore, { replace: true, scroll: false });
+  const locale = useLocale();
+  createEffect(locale, (value) => {
+    if (!isServer && value) document.documentElement.lang = value;
   });
+  if (!isServer) {
+    // Registers a callback only; creates no reactive node.
+    onHydrationEnd(() => {
+      document.documentElement.setAttribute("data-ashlar-hydrated", "");
+      const w = window as unknown as Record<string, unknown>;
+      const restore = w[RESTORE_KEY];
+      if (typeof restore !== "string") return;
+      delete w[RESTORE_KEY];
+      navigate(restore, { replace: true, scroll: false });
+    });
+  }
   return null;
 }
