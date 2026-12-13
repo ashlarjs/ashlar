@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import type { DeployTarget } from "./deploy.ts";
+import type { Diagnosis } from "./diagnose.ts";
+import { errorBlock } from "./errors.ts";
 import type { Redirect } from "./redirects.ts";
 import { bytes, c, done, duration, padEnd, padStart, sym, warn, width } from "./term.ts";
 
@@ -29,6 +31,8 @@ export type BuildReport = {
   routes: ReportRoute[];
   redirects: Redirect[];
   warnings: string[];
+  /** Pages and endpoints that failed to prerender, with their cause. The build failed if any. */
+  errors: Diagnosis[];
 };
 
 /** Rows shown before "+N more"; `--verbose` shows every row. */
@@ -151,16 +155,28 @@ export function formatBuildReport(report: BuildReport, options: { verbose?: bool
     lines.push("");
     for (const w of report.warnings) lines.push(warn(w));
   }
-  lines.push(
-    "",
-    `  ${c.green(sym.ok)} ${c.bold("Done")} ${c.dim(`in ${duration(report.totalMs)}`)}${
-      report.warnings.length
-        ? c.dim(
-            `  ${sym.dot}  ${report.warnings.length} ${report.warnings.length === 1 ? "warning" : "warnings"}`,
-          )
-        : ""
-    }`,
-    "",
-  );
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const warned = report.warnings.length
+    ? c.dim(`  ${sym.dot}  ${plural(report.warnings.length, "warning", "warnings")}`)
+    : "";
+  if (report.errors.length) {
+    for (const e of report.errors)
+      lines.push(
+        "",
+        ...errorBlock(report.root, { title: e.title, loc: e.loc, note: e.urls.join(", ") }),
+      );
+    const urls = report.errors.reduce((n, e) => n + e.urls.length, 0);
+    lines.push(
+      "",
+      `  ${c.red(sym.error)} ${c.bold("Build failed")}${c.dim(`  ${sym.dot}  ${plural(urls, "URL", "URLs")} failed to prerender`)}${warned}`,
+      "",
+    );
+  } else {
+    lines.push(
+      "",
+      `  ${c.green(sym.ok)} ${c.bold("Done")} ${c.dim(`in ${duration(report.totalMs)}`)}${warned}`,
+      "",
+    );
+  }
   return lines;
 }

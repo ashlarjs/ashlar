@@ -5,6 +5,7 @@ import {
   stripRouteGroups,
   type RouteManifestEntry,
 } from "filesystem-routing";
+import { stripVTControlCharacters } from "node:util";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import type { DeployTarget } from "./deploy.ts";
 import {
@@ -16,6 +17,7 @@ import {
   type RouteRow,
 } from "./dev-pages.ts";
 import { requestLogger, routeChanges } from "./dev-log.ts";
+import { errorBlock, errorTitle, parseErrorDetails, projectFrame } from "./errors.ts";
 import { ashlarVersion, c, header, PACKAGE_ROOT, sym, versionOf } from "./term.ts";
 
 export type { DevPluginOptions } from "./dev-pages.ts";
@@ -55,16 +57,37 @@ function renderModeOf(entry: RouteManifestEntry, file: string, deploy: DeployTar
 }
 
 async function scanRoutes(root: string, options: DevPluginOptions): Promise<RouteRow[]> {
+  return (await scanRoutesChecked(root, options)).rows;
+}
+
+/**
+ * Scan the routes folder, keeping the files that do not parse. The file router
+ * would log those itself and leave them out; here they come back as `errors`.
+ */
+async function scanRoutesChecked(
+  root: string,
+  options: DevPluginOptions,
+): Promise<{ rows: RouteRow[]; errors: unknown[] }> {
   const dir = path.resolve(root, options.routesDir);
-  if (!fs.existsSync(dir)) return [];
+  if (!fs.existsSync(dir)) return { rows: [], errors: [] };
   const router = new PageFileSystemRouter({
     dir,
     extensions: options.extensions,
     httpMethods: true,
   });
+  const errors: unknown[] = [];
+  const toRoute = router.toRoute.bind(router);
+  router.toRoute = (src) => {
+    try {
+      return toRoute(src);
+    } catch (err) {
+      errors.push(err);
+      return null as unknown as ReturnType<typeof toRoute>;
+    }
+  };
   const entries = await router.buildRoutes();
   const urls = entries.map((e) => stripRouteGroups(e.path) || "/");
-  return entries
+  const rows = entries
     .map((entry, i) => {
       const url = urls[i]!;
       const ref = (entry.$component ?? entry.$GET) as { src?: string } | undefined;
@@ -90,6 +113,7 @@ async function scanRoutes(root: string, options: DevPluginOptions): Promise<Rout
       };
     })
     .sort((a, b) => a.url.localeCompare(b.url));
+  return { rows, errors };
 }
 
 // ---------------------------------------------------------------------------
@@ -129,6 +153,80 @@ function printBanner(server: ViteDevServer, rows: RouteRow[], options: DevPlugin
 }
 
 /**
+ * A route file that does not parse: one block in the terminal (not repeated
+ * while the same error stands) and Vite's error overlay in the browser.
+ * Returns the error's key so the caller can skip repeats.
+ */
+async function reportRouteError(server: ViteDevServer, err: unknown, previous: string) {
+  const root = server.config.root;
+  const parsed = parseErrorDetails(err);
+  const title = parsed
+    ? `Could not parse ${path.relative(root, parsed.loc.file)}`
+    : errorTitle(err);
+  const key = parsed ? `${parsed.loc.file}:${parsed.loc.line}:${parsed.message}` : title;
+  if (key === previous) return key;
+  const block = errorBlock(root, {
+    title: parsed ? `${title}: ${parsed.message}` : title,
+    loc: parsed?.loc,
+    note: "the route is left out until it parses",
+  });
+  server.config.logger.error(block.join("\n"));
+  server.ws.send({
+    type: "error",
+    err: {
+      message: parsed ? parsed.message : title,
+      stack: "",
+      id: parsed?.loc.file,
+      loc: parsed?.loc,
+      frame: parsed ? stripVTControlCharacters(block.slice(3).join("\n")) : undefined,
+      plugin: "ashlarjs",
+    },
+  });
+  return key;
+}
+
+/**
+ * The file router logs a route file that does not parse with console.error, a
+ * raw trace per router instance. watchRoutes reports it once, in our format,
+ * so drop those (DEBUG=1 keeps them).
+ */
+let silenced = false;
+function silenceRouterParseErrors(routesDir: string) {
+  if (silenced || process.env.DEBUG) return;
+  silenced = true;
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    const parsed = args.length === 1 ? parseErrorDetails(args[0]) : null;
+    if (parsed && parsed.loc.file.startsWith(routesDir + path.sep)) return;
+    original(...args);
+  };
+}
+
+/**
+ * Compact Vite's "Internal server error" output: the message, the project file
+ * and line, and a code frame, instead of the full stack through node_modules.
+ * DEBUG=1 keeps Vite's original output.
+ */
+function compactServerErrors(server: ViteDevServer) {
+  if (process.env.DEBUG) return;
+  const logger = server.config.logger;
+  const original = logger.error.bind(logger);
+  logger.error = (msg, options) => {
+    const err = options?.error;
+    if (err instanceof Error && msg.includes("Internal server error")) {
+      const root = server.config.root;
+      const loc = projectFrame(err.stack, root);
+      original(errorBlock(root, { title: errorTitle(err), loc }).join("\n"), {
+        ...options,
+        timestamp: false,
+      });
+      return;
+    }
+    original(msg, options);
+  };
+}
+
+/**
  * Announce routes as their files come and go, and render-mode switches on save.
  * Events settle for 120ms (a rename is an unlink plus an add), then the routes
  * folder is rescanned and compared with the previous scan.
@@ -140,10 +238,20 @@ function watchRoutes(server: ViteDevServer, options: DevPluginOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let scanning: Promise<void> = Promise.resolve();
 
+  let lastError = "";
   const rescan = () => {
     scanning = scanning.then(async () => {
-      const rows = await scanRoutes(root, options).catch(() => null);
-      if (!rows) return;
+      let rows: RouteRow[];
+      try {
+        const scan = await scanRoutesChecked(root, options);
+        rows = scan.rows;
+        if (scan.errors.length)
+          lastError = await reportRouteError(server, scan.errors[0], lastError);
+        else lastError = "";
+      } catch (err) {
+        lastError = await reportRouteError(server, err, lastError);
+        return;
+      }
       if (previous) {
         const lines = routeChanges(previous, rows);
         if (lines.length) server.config.logger.info(lines.join("\n"));
@@ -163,6 +271,39 @@ function watchRoutes(server: ViteDevServer, options: DevPluginOptions) {
   server.watcher.on("change", onEvent);
 }
 
+/**
+ * Build-only: fail the build when a route file does not parse. Without it the
+ * file router logs the error and leaves the route out, so a page goes missing
+ * while the build still succeeds.
+ */
+export function routeCheckPlugin(options: DevPluginOptions): Plugin {
+  return {
+    name: "ashlarjs:route-check",
+    apply: "build",
+    enforce: "pre",
+    // `config` runs before any other plugin starts, so the build stops here
+    // instead of after the file router has logged the error once per environment.
+    async config(config) {
+      const root = path.resolve(config.root ?? process.cwd());
+      const { errors } = await scanRoutesChecked(root, options);
+      if (!errors.length) return;
+      const parsed = parseErrorDetails(errors[0]);
+      if (!parsed) throw errors[0];
+      const rel = path.relative(root, parsed.loc.file);
+      throw Object.assign(
+        new Error(
+          `Could not parse ${rel}:${parsed.loc.line}:${parsed.loc.column}: ${parsed.message}`,
+        ),
+        {
+          id: parsed.loc.file,
+          loc: parsed.loc,
+          title: `Could not parse ${rel}: ${parsed.message}`,
+        },
+      );
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 
 /** Dev-only: startup banner, welcome page at `/` while no route serves it, and `/__ashlar`. */
@@ -173,6 +314,7 @@ export function devPlugin(options: DevPluginOptions): Plugin {
     enforce: "pre",
     configureServer(server) {
       const root = server.config.root;
+      silenceRouterParseErrors(path.resolve(root, options.routesDir));
       const pageContext = (root: string, rows: RouteRow[]): PageContext => ({
         overviewPath: DEV_OVERVIEW_PATH,
         ashlarVersion,
@@ -217,16 +359,21 @@ export function devPlugin(options: DevPluginOptions): Plugin {
         }
         const accept = req.headers.accept ?? "";
         if (local === "/" && accept.includes("text/html")) {
-          scanRoutes(root, options).then((rows) => {
-            if (rows.some((r) => r.url === "/" && r.kind !== "layout")) return next();
-            html(res, welcomePage(pageContext(root, rows)));
-          }, next);
+          // A route that does not parse is reported by the watcher; fall through to the app.
+          scanRoutes(root, options).then(
+            (rows) => {
+              if (rows.some((r) => r.url === "/" && r.kind !== "layout")) return next();
+              html(res, welcomePage(pageContext(root, rows)));
+            },
+            () => next(),
+          );
           return;
         }
         next();
       });
 
       watchRoutes(server, options);
+      compactServerErrors(server);
 
       const printUrls = server.printUrls.bind(server);
       server.printUrls = () => {

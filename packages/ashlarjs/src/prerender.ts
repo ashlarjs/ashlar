@@ -14,6 +14,7 @@ import {
 } from "./redirects.ts";
 import { formatBuildReport, type BuildReport, type ReportRoute } from "./build-report.ts";
 import { ashlarVersion, header, out } from "./term.ts";
+import { diagnoseFailures, type RenderFailure } from "./diagnose.ts";
 
 export type PrerenderOptions = {
   /** Project root. Default: `process.cwd()`. */
@@ -42,6 +43,8 @@ export type PrerenderResult = {
   warnings: string[];
   /** What the build summary shows. */
   report: BuildReport;
+  /** URLs that failed to prerender (5xx or a thrown error). The build failed if any. */
+  failed: string[];
 };
 
 /** Rendered for the static 404 page; no route should ever match it. */
@@ -303,8 +306,14 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     pageStats.set(base, stat);
   };
 
+  const failures: RenderFailure[] = [];
   const renderHtml = async (url: string, target: string, okStatus: number) => {
-    const res = await handleRequest(new Request(origin + url), { renderMode: "async" });
+    let res: Response;
+    try {
+      res = await handleRequest(new Request(origin + url), { renderMode: "async" });
+    } catch {
+      return { status: 500 };
+    }
     const location = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && location) {
       const to = location.startsWith(origin) ? location.slice(origin.length) || "/" : location;
@@ -324,6 +333,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   for (const [url, base] of [...baseOf].sort(([a], [b]) => a.localeCompare(b))) {
     const out = await renderHtml(url, htmlTarget(clientDir, url), 200);
     if (out.redirect) pageRedirects.push(out.redirect);
+    else if (out.status && out.status >= 500) failures.push({ url, group: base, kind: "page" });
     else if (out.status) warnings.push(`${url} rendered with status ${out.status} — skipped.`);
     else {
       writtenPages.push(url);
@@ -352,7 +362,13 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   const writtenEndpoints: string[] = [];
   const fileSizes = new Map<string, number>();
   for (const url of [...endpoints.keys()].sort()) {
-    const res = await handleRequest(new Request(origin + url));
+    const res = await handleRequest(new Request(origin + url)).catch(
+      () => new Response(null, { status: 500 }),
+    );
+    if (res.status >= 500) {
+      failures.push({ url, group: url, kind: "endpoint" });
+      continue;
+    }
     if (res.status !== 200) {
       warnings.push(`endpoint ${url} returned status ${res.status} — skipped.`);
       continue;
@@ -416,6 +432,10 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
       : []),
     ...[...fileSizes].map(([url, size]): ReportRoute => ({ kind: "file", url, bytes: size })),
   ];
+  // Production bundles hide render errors ("Internal Server Error"), so the failures
+  // render again through Vite's dev SSR, which keeps the error and its source location.
+  const errors = failures.length ? await diagnoseFailures(root, failures, options.vite) : [];
+
   const report: BuildReport = {
     root,
     deploy,
@@ -427,8 +447,17 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     routes,
     redirects,
     warnings,
+    errors,
   };
   print(formatBuildReport(report, { verbose: options.verbose }));
 
-  return { pages: writtenPages, endpoints: writtenEndpoints, dynamic, redirects, warnings, report };
+  return {
+    pages: writtenPages,
+    endpoints: writtenEndpoints,
+    dynamic,
+    redirects,
+    warnings,
+    report,
+    failed: failures.map((f) => f.url),
+  };
 }

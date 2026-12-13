@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import path from "node:path";
 import { parseArgs } from "node:util";
+import { errorBlock, type SourceLocation } from "./errors.ts";
 import { prerender } from "./prerender.ts";
 import { ashlarVersion, c, error, header, out } from "./term.ts";
 
@@ -37,6 +39,23 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+function locatedError(err: unknown): { title: string; loc: SourceLocation } | null {
+  if (!(err instanceof Error)) return null;
+  const e = err as Error & {
+    id?: string;
+    loc?: Partial<SourceLocation>;
+    title?: string;
+    plugin?: string;
+  };
+  const file = e.loc?.file ?? e.id?.split("?")[0];
+  if (!file || typeof e.loc?.line !== "number" || !path.isAbsolute(file)) return null;
+  const message = (e.message.split("\n")[0] ?? "").replace(/^\[plugin [^\]]+\]\s*/, "");
+  return {
+    title: e.title ?? message,
+    loc: { file, line: e.loc.line, column: e.loc.column ?? 1 },
+  };
+}
+
 try {
   const { values, positionals } = parseArgs({ options, allowPositionals: true, strict: true });
   const [command = "help", ...rest] = positionals;
@@ -52,6 +71,7 @@ try {
       skipBuild: values["skip-build"],
       verbose: values.verbose,
     });
+    if (result.failed.length > 0) process.exit(1);
     if (result.warnings.length > 0 && values.strict) process.exit(1);
   } else {
     out(["", error(`Unknown command ${c.bold(command)}.`)]);
@@ -59,6 +79,14 @@ try {
     process.exit(1);
   }
 } catch (err) {
+  // Errors that point at a file (a route that does not parse, a Vite/Rolldown
+  // transform error) print as a block with a code frame.
+  const located = locatedError(err);
+  if (located) {
+    out([...errorBlock(process.cwd(), located), ""]);
+    if (process.env.DEBUG && err instanceof Error && err.stack) out(c.dim(err.stack));
+    process.exit(1);
+  }
   // parseArgs explains unknown flags in its first sentence; our own errors carry an [ashlar] tag.
   const message =
     err instanceof Error

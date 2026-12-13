@@ -7,7 +7,7 @@ import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import type { Plugin, PluginOption } from "vite-plus";
 import { resolveDeployTarget, SCAN_ENV, type DeployTarget } from "./deploy.ts";
-import { devPlugin } from "./dev.ts";
+import { devPlugin, routeCheckPlugin } from "./dev.ts";
 export type { DeployTarget } from "./deploy.ts";
 import { validateI18n, type I18nConfig } from "./i18n-core.ts";
 import { normalizeRedirects, type RedirectsConfig } from "./redirects.ts";
@@ -210,7 +210,7 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     extensions: routeExtensions,
   });
 
-  const dev = devPlugin({
+  const devOptions = {
     routesDir: options.routes?.dir ?? "src/routes",
     extensions: routeExtensions,
     deploy,
@@ -218,10 +218,22 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     redirects: runtimeConfig.redirects,
     siteUrl: runtimeConfig.siteUrl,
     logRequests: options.devLog ?? true,
-  });
+  };
+  const dev = devPlugin(devOptions);
 
   const hostPlugins: PluginOption[] =
     deploy === "cloudflare" && process.env[SCAN_ENV] !== "1" ? [cloudflarePlugin()] : [];
 
-  return [dev, entriesPlugin, configPlugin, mdxPlugin, solidPlugin, routesPlugin, ...hostPlugins];
+  const routeCheck = routeCheckPlugin(devOptions);
+
+  return [
+    dev,
+    routeCheck,
+    entriesPlugin,
+    configPlugin,
+    mdxPlugin,
+    solidPlugin,
+    routesPlugin,
+    ...hostPlugins,
+  ];
 }
