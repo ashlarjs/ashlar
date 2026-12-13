@@ -291,7 +291,7 @@ const copyLabel = (label: string, size = 16) =>
 // Shell
 
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>.t{fill:#0b0b0c}.m{fill:#f4f4f5}@media (prefers-color-scheme:dark){.t{fill:#f4f4f5}.m{fill:#0b0b0c}}</style><rect class="t" width="64" height="64" rx="16"/><path class="m" d="M30.8 15.5 13 49h13l4.8-9.4z"/><path class="m" d="M33.2 15.5 51 49H38l-4.8-9.4z" opacity=".5"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>.t{fill:#0b0b0c}.m{fill:#f4f4f5}@media (prefers-color-scheme:dark){.t{fill:#f4f4f5}.m{fill:#0b0b0c}}</style><rect class="t" width="64" height="64" rx="16"/><path class="m" d="M31 15.5 15.8 49h10.9l4.3-9.6z"/><path class="m" d="M33 15.5 48.2 49H37.3L33 39.4z" opacity=".5"/></svg>',
 )}`;
 
 const HEAD_SCRIPT = `(()=>{try{if(localStorage.getItem("ashlar-dev-theme")==="light")document.documentElement.dataset.theme="light"}catch{}})()`;
