@@ -10,7 +10,8 @@
     "check": "pnpm -r exec vp check",
     "typecheck": "pnpm -r typecheck",
     "e2e": "pnpm --filter @ashlarjs/playground e2e",
-    "verify": "pnpm check && pnpm typecheck && pnpm build && pnpm e2e"
+    "verify": "pnpm check && pnpm typecheck && pnpm build && pnpm e2e",
+    "smoke:create": "pnpm --filter create-ashlarjs smoke"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

@@ -1,0 +1,131 @@
+:root {
+  color-scheme: light dark;
+  --background: #fafaf9;
+  --foreground: #1c1b1a;
+  --muted: #6b6965;
+  --border: #e4e2df;
+  --surface: #f1f0ee;
+  --accent: #1c1b1a;
+  --accent-foreground: #fafaf9;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e0e0d;
+    --foreground: #f1f0ee;
+    --muted: #9b9893;
+    --border: #2a2927;
+    --surface: #1a1918;
+    --accent: #f1f0ee;
+    --accent-foreground: #0e0e0d;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+pre {
+  padding: 16px;
+  border-radius: 12px;
+  overflow-x: auto;
+  background: var(--surface);
+}
+
+pre code {
+  padding: 0;
+  background: none;
+}
+
+.shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: 20px;
+}
+
+.nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.nav a:hover {
+  color: var(--foreground);
+}
+
+.main {
+  padding: 48px 0;
+}
+
+.hero h1,
+.main h1 {
+  margin: 0 0 12px;
+  font-size: 36px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.hero p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.button {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: 500 14px/1 inherit;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  cursor: pointer;
+  transition: scale 0.15s ease-out;
+}
+
+.button:active {
+  scale: 0.97;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

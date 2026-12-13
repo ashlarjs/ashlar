@@ -1,0 +1,29 @@
+{
+  "name": "create-ashlarjs",
+  "version": "0.1.0",
+  "description": "Create an AshlarJS app",
+  "license": "MIT",
+  "bin": {
+    "create-ashlarjs": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "templates"
+  ],
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "smoke": "node scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.10.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

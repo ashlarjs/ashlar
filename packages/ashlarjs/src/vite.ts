@@ -171,6 +171,15 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     config(config) {
       // Regenerate against the real root if Vite is given one explicitly.
       if (config.root) writeGeneratedEntries(path.resolve(config.root), options.start);
+      return {
+        resolve: {
+          // One copy of Solid, also when ashlarjs is linked from outside the app
+          // and would otherwise resolve its own.
+          dedupe: ["solid-js", "@solidjs/web", "@solidjs/router", "@solidjs/meta"],
+        },
+        // ashlarjs ships TypeScript source: Vite compiles it rather than Node loading it.
+        ssr: { noExternal: ["ashlarjs"] },
+      };
     },
   };
 
