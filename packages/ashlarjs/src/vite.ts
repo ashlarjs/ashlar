@@ -4,6 +4,7 @@ import mdx from "@mdx-js/rollup";
 import solid from "@solidjs/vite-plugin";
 import { fileRoutes } from "filesystem-routing/vite";
 import remarkFrontmatter from "remark-frontmatter";
+import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import type { Plugin, PluginOption } from "vite-plus";
 import { resolveDeployTarget, SCAN_ENV, type DeployTarget } from "./deploy.ts";
@@ -33,11 +34,13 @@ export type AshlarViteOptions = {
   /** Extra MDX remark/rehype plugins, appended after AshlarJS's. */
   mdx?: Pick<MdxOptions, "remarkPlugins" | "rehypePlugins"> & {
     /**
-     * A module whose `components` (or default) export adds to, or replaces,
+     * A module whose `components` export adds to, or replaces,
      * the components every `.mdx` page renders with: `h2`, `pre`, or names
      * pages use without importing (`<Callout>`). E.g. `"quartzdocs/mdx"`.
      */
     components?: string;
+    /** The `<title>` of `.mdx` pages, from their frontmatter `title`: `"%s · My docs"`. */
+    titleTemplate?: string;
   };
   /**
    * Locale-prefixed URLs: the default locale has no prefix (`/docs/x`), others
@@ -174,8 +177,8 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
       if (id === "\0" + MDX_COMPONENTS_ID)
         return [
           'import { useMDXComponents as base } from "ashlarjs/mdx-components";',
-          `import * as extra from ${JSON.stringify(mdxComponents)};`,
-          "const components = { ...base(), ...(extra.components ?? extra.default ?? {}) };",
+          `import { components as extra } from ${JSON.stringify(mdxComponents)};`,
+          "const components = { ...base(), ...extra };",
           "export function useMDXComponents() {",
           "  return components;",
           "}",
@@ -212,8 +215,10 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
       stylePropertyNameCase: "css",
       remarkPlugins: [
         remarkFrontmatter,
+        // Tables, strikethrough, task lists and autolinks, as on GitHub.
+        remarkGfm,
         [remarkMdxFrontmatter, { name: "frontmatter" }],
-        remarkAshlarHead,
+        [remarkAshlarHead, { titleTemplate: options.mdx?.titleTemplate }],
         remarkAshlarToc,
         ...(options.mdx?.remarkPlugins ?? []),
       ],

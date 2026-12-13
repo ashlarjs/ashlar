@@ -7,10 +7,15 @@
  * the server's text. So: hydrate against the build-time URL, then restore the
  * real one after hydration settles (`<AshlarRuntime />`).
  */
-export const SSG_META = "ashlar-ssg";
+/**
+ * The build-time URL, as an attribute on <html>. Not an element: Solid hydrates
+ * the document by walking <head>'s children by position, so an extra element
+ * there would shift every one after it.
+ */
+export const SSG_ATTR = "data-ashlar-ssg";
 export const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
 
-const ssgUrl = document.querySelector<HTMLMetaElement>(`meta[name="${SSG_META}"]`)?.content;
+const ssgUrl = document.documentElement.getAttribute(SSG_ATTR);
 if (ssgUrl) {
   const real = location.pathname + location.search + location.hash;
   if (real !== ssgUrl) {

@@ -75,13 +75,13 @@ const base = external ?? "http://localhost:4402";
 /**
  * Was this response the prerendered file rather than an SSR render? The local
  * server says so in `x-served`. Elsewhere, prerendered HTML carries the
- * `ashlar-ssg` marker, and any other file must exist in the built assets.
+ * `data-ashlar-ssg` marker on <html>, and any other file must exist in the built assets.
  */
 async function servedStatic(url, headers, body) {
   const served = headers["x-served"] ?? headers.get?.("x-served");
   if (served) return served === "static";
   const type = headers["content-type"] ?? headers.get?.("content-type") ?? "";
-  if (type.includes("text/html")) return (await body()).includes('name="ashlar-ssg"');
+  if (type.includes("text/html")) return (await body()).includes("data-ashlar-ssg=");
   return fs.existsSync(path.join(client, new URL(url, base).pathname));
 }
 

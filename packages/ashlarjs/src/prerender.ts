@@ -321,8 +321,9 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     }
     if (res.status !== okStatus) return { status: res.status };
     // Mark the build-time URL so the client hydrates against it (ashlarjs/client-setup).
-    const marker = `<meta name="ashlar-ssg" content="${url.replace(/"/g, "&quot;")}">`;
-    const html = (await res.text()).replace("<head>", () => `<head>${marker}`);
+    // An attribute on <html>, not a <head> element: hydration walks <head> by position.
+    const marker = ` data-ashlar-ssg="${url.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
+    const html = (await res.text()).replace(/<html\b/i, (tag) => `${tag}${marker}`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, html, "utf8");
     return { bytes: Buffer.byteLength(html) };

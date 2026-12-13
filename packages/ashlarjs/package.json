@@ -23,7 +23,8 @@
     "./mdx-head": "./src/mdx-head.tsx",
     "./styles/shiki.css": "./styles/shiki.css",
     "./i18n": "./src/i18n.tsx",
-    "./content": "./src/content.ts"
+    "./content": "./src/content.ts",
+    "./slug": "./src/slug.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
@@ -31,6 +32,7 @@
   "dependencies": {
     "@mdx-js/rollup": "^3.1.0",
     "remark-frontmatter": "^5.0.0",
+    "remark-gfm": "^4.0.1",
     "remark-mdx-frontmatter": "^5.2.0",
     "shiki": "^3.0.0",
     "yaml": "^2.9.1"

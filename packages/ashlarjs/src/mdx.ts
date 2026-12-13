@@ -158,7 +158,7 @@ export function rehypeAshlarShiki() {
  * `<MdxHead title=… description=… />` (from `ashlarjs/mdx-head`) at the top of
  * the document, so `.mdx` pages set their own <title> and meta description.
  */
-export function remarkAshlarHead() {
+export function remarkAshlarHead(options: { titleTemplate?: string } = {}) {
   return (tree: any) => {
     const yamlNode = tree.children.find((n: any) => n.type === "yaml");
     if (!yamlNode) return;
@@ -170,7 +170,14 @@ export function remarkAshlarHead() {
     }
     const attrs = (["title", "description"] as const)
       .filter((k) => typeof data[k] === "string" && data[k])
-      .map((k) => ({ type: "mdxJsxAttribute", name: k, value: data[k] as string }));
+      .map((k) => ({
+        type: "mdxJsxAttribute",
+        name: k,
+        value:
+          k === "title" && options.titleTemplate
+            ? options.titleTemplate.replace("%s", data[k] as string)
+            : (data[k] as string),
+      }));
     if (attrs.length === 0) return;
 
     const local = "_AshlarMdxHead";
