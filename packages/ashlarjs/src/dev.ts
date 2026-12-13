@@ -15,29 +15,12 @@ import {
   type RouteKind,
   type RouteRow,
 } from "./dev-pages.ts";
+import { ashlarVersion, c, header, PACKAGE_ROOT, sym, versionOf } from "./term.ts";
 
 export type { DevPluginOptions } from "./dev-pages.ts";
 
 /** The dev overview: routes, config and versions. */
 export const DEV_OVERVIEW_PATH = "/__ashlar";
-
-const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
-
-function readJson(file: string): Record<string, unknown> | null {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
-
-function versionOf(root: string, pkg: string): string | null {
-  const json = readJson(path.join(root, "node_modules", pkg, "package.json"));
-  return typeof json?.version === "string" ? json.version : null;
-}
-
-const ashlarVersion =
-  (readJson(path.join(PACKAGE_ROOT, "package.json"))?.version as string) ?? "0.0.0";
 
 /** The brand mark, inlined; `assets/logo-mark.svg` once it exists. */
 function brandMark(size: number): string {
@@ -111,44 +94,36 @@ async function scanRoutes(root: string, options: DevPluginOptions): Promise<Rout
 // ---------------------------------------------------------------------------
 // Terminal banner
 
-const useColor = !process.env.NO_COLOR && process.stdout.isTTY;
-const paint = (code: string) => (s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s);
-const bold = paint("1");
-const dim = paint("2");
-const cyan = paint("36");
-const green = paint("32");
-
 function summary(rows: RouteRow[], options: DevPluginOptions) {
   const count = (kind: RouteKind) => rows.filter((r) => r.kind === kind).length;
   const parts = [`${count("page")} pages`, `${count("endpoint")} endpoints`];
   if (options.redirects.length) parts.push(`${options.redirects.length} redirects`);
   if (options.i18n) parts.push(`${options.i18n.locales.length} locales`);
-  return parts.join(dim(" · "));
+  return parts.join(`  ${sym.dot}  `);
 }
 
 function printBanner(server: ViteDevServer, rows: RouteRow[], options: DevPluginOptions) {
   const urls = server.resolvedUrls;
   if (!urls) return false;
-  const root = server.config.root;
-  const solid = versionOf(root, "solid-js");
-  const out = server.config.logger;
+  const solid = versionOf(server.config.root, "solid-js");
   const line = (label: string, value: string) =>
-    `  ${green("➜")}  ${bold(label.padEnd(9))} ${value}`;
+    `  ${c.green(sym.arrow)}  ${c.bold(label.padEnd(9))} ${value}`;
+  // Vite+ prints its "ready in" line and a blank line just before this.
   const lines = [
+    header(ashlarVersion, [...(solid ? [`Solid ${solid}`] : []), options.deploy]),
     "",
-    `  ${bold(cyan("AshlarJS"))} ${cyan(`v${ashlarVersion}`)}${solid ? dim(`  ·  Solid ${solid}`) : ""}${dim(`  ·  deploy: ${options.deploy}`)}`,
-    "",
-    ...urls.local.map((u) => line("Local:", cyan(u))),
+    ...urls.local.map((u) => line("Local", c.cyan(u))),
     ...(urls.network.length
-      ? urls.network.map((u) => line("Network:", cyan(u)))
-      : [line("Network:", dim("use --host to expose"))]),
-    line("Overview:", cyan(new URL(DEV_OVERVIEW_PATH.slice(1), urls.local[0]).href)),
-    `  ${dim("◦")}  ${dim(summary(rows, options))}`,
+      ? urls.network.map((u) => line("Network", c.cyan(u)))
+      : [line("Network", c.dim("use --host to expose"))]),
+    line("Overview", c.cyan(new URL(DEV_OVERVIEW_PATH.slice(1), urls.local[0]).href)),
+    "",
+    `  ${c.dim(summary(rows, options))}`,
   ];
   if (!rows.some((r) => r.url === "/" && r.kind === "page")) {
-    lines.push(`  ${dim("◦")}  ${dim(`no route for "/" yet: the welcome page shows there`)}`);
+    lines.push(`  ${c.dim('No route for "/" yet: the welcome page shows there.')}`);
   }
-  out.info(lines.join("\n") + "\n");
+  server.config.logger.info(lines.join("\n") + "\n");
   return true;
 }
 

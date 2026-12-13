@@ -12,6 +12,8 @@ import {
   type Redirect,
   type RedirectStatus,
 } from "./redirects.ts";
+import { formatBuildReport, type BuildReport, type ReportRoute } from "./build-report.ts";
+import { ashlarVersion, header, out } from "./term.ts";
 
 export type PrerenderOptions = {
   /** Project root. Default: `process.cwd()`. */
@@ -25,6 +27,10 @@ export type PrerenderOptions = {
   vite?: InlineConfig;
   /** Skip `vite build` and prerender the existing `dist/`. */
   skipBuild?: boolean;
+  /** List every route and redirect in the summary instead of the first few. */
+  verbose?: boolean;
+  /** Print nothing; the result still carries the report. */
+  silent?: boolean;
 };
 
 export type PrerenderResult = {
@@ -34,6 +40,8 @@ export type PrerenderResult = {
   /** Configured redirects plus those pages threw while prerendering. */
   redirects: Redirect[];
   warnings: string[];
+  /** What the build summary shows. */
+  report: BuildReport;
 };
 
 /** Rendered for the static 404 page; no route should ever match it. */
@@ -141,11 +149,18 @@ function htmlTarget(clientDir: string, url: string) {
 export async function prerender(options: PrerenderOptions = {}): Promise<PrerenderResult> {
   const root = path.resolve(options.root ?? process.cwd());
   const t0 = performance.now();
+  const print = (lines: string | string[]) => {
+    if (!options.silent) out(lines);
+  };
+  print(["", header(ashlarVersion, ["build"]), ""]);
 
+  let buildMs: number | undefined;
   if (!options.skipBuild) {
     const builder = await createBuilder({ root, logLevel: "warn", ...options.vite });
     await builder.buildApp();
+    buildMs = performance.now() - t0;
   }
+  const t1 = performance.now();
 
   // Read the route manifest and route configs through Vite's SSR module loader,
   // in Node: host plugins (Cloudflare) stay out of this pass.
@@ -167,6 +182,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   let deploy: DeployTarget = "node";
   let configRedirects: Redirect[] = [];
   let hasCatchAll = false;
+  let catchAll = "";
   const endpoints = new Map<string, string>(); // url -> pattern
   const dynamic: string[] = [];
   const warnings: string[] = [];
@@ -190,7 +206,10 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
       const pattern = urlPattern(entry.path);
       if (pattern.includes("*") && !entry.$GET) {
         // Catch-all pages are never prerendered at their own URL; static builds render 404.html.
-        if (entry.page) hasCatchAll = true;
+        if (entry.page) {
+          hasCatchAll = true;
+          catchAll = pattern;
+        }
         continue;
       }
 
@@ -269,10 +288,20 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   };
   const origin = "http://ashlar.prerender";
 
-  // Every SSG page in every locale (`/docs/x`, `/ja/docs/x`, ...). Endpoints stay unprefixed.
-  const allPages = i18n
-    ? [...pages].flatMap((url) => i18n!.locales.map((locale) => localizePath(url, locale, i18n)))
-    : [...pages];
+  // Every SSG page in every locale (`/docs/x`, `/ja/docs/x`, ...), mapped to its unprefixed URL.
+  // Endpoints stay unprefixed.
+  const baseOf = new Map<string, string>();
+  for (const base of pages) {
+    if (!i18n) baseOf.set(base, base);
+    else for (const locale of i18n.locales) baseOf.set(localizePath(base, locale, i18n), base);
+  }
+  const pageStats = new Map<string, { bytes: number; copies: number }>();
+  const countPage = (base: string, size: number, isDefault: boolean) => {
+    const stat = pageStats.get(base) ?? { bytes: size, copies: 0 };
+    if (isDefault) stat.bytes = size;
+    stat.copies++;
+    pageStats.set(base, stat);
+  };
 
   const renderHtml = async (url: string, target: string, okStatus: number) => {
     const res = await handleRequest(new Request(origin + url), { renderMode: "async" });
@@ -287,17 +316,21 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     const html = (await res.text()).replace("<head>", () => `<head>${marker}`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, html, "utf8");
-    return {};
+    return { bytes: Buffer.byteLength(html) };
   };
 
   const writtenPages: string[] = [];
   const pageRedirects: Redirect[] = [];
-  for (const url of [...new Set(allPages)].sort()) {
+  for (const [url, base] of [...baseOf].sort(([a], [b]) => a.localeCompare(b))) {
     const out = await renderHtml(url, htmlTarget(clientDir, url), 200);
     if (out.redirect) pageRedirects.push(out.redirect);
     else if (out.status) warnings.push(`${url} rendered with status ${out.status} — skipped.`);
-    else writtenPages.push(url);
+    else {
+      writtenPages.push(url);
+      countPage(base, out.bytes ?? 0, url === base);
+    }
   }
+  const notFound = { bytes: 0, copies: 0 };
 
   // Static hosts serve the nearest 404.html (Cloudflare, Netlify, GitHub Pages); one per locale.
   if (deploy === "static" && hasCatchAll) {
@@ -308,11 +341,16 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
       const out = await renderHtml(url, path.join(clientDir, dir, "404.html"), 404);
       if (out.status || out.redirect)
         warnings.push(`404 page for ${dir || "/"} did not render a 404.`);
-      else writtenPages.push(`${dir}/404.html`);
+      else {
+        writtenPages.push(`${dir}/404.html`);
+        notFound.copies++;
+        if (!dir) notFound.bytes = out.bytes ?? 0;
+      }
     }
   }
 
   const writtenEndpoints: string[] = [];
+  const fileSizes = new Map<string, number>();
   for (const url of [...endpoints.keys()].sort()) {
     const res = await handleRequest(new Request(origin + url));
     if (res.status !== 200) {
@@ -321,8 +359,10 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     }
     const target = path.join(clientDir, url.slice(1));
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, Buffer.from(await res.arrayBuffer()));
+    const body = Buffer.from(await res.arrayBuffer());
+    fs.writeFileSync(target, body);
     writtenEndpoints.push(url);
+    fileSizes.set(url, body.length);
   }
 
   // Redirects: `_redirects` for hosts that read it (Cloudflare assets, Netlify),
@@ -364,16 +404,31 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
       );
   }
 
-  const ms = Math.round(performance.now() - t0);
-  console.log(
-    `\n✓ ashlar: ${writtenPages.length} pages + ${writtenEndpoints.length} endpoints prerendered in ${ms}ms`,
-  );
-  for (const u of writtenPages) console.log(`  • [ssg]  ${u}`);
-  for (const u of writtenEndpoints) console.log(`  • [file] ${u}`);
-  for (const u of dynamic) console.log(`  • [ssr]  ${u}`);
-  for (const r of redirects) console.log(`  • [${r.status}]  ${r.from} -> ${r.to}`);
-  if (deploy === "static") console.log(`\n  static site: ${path.relative(root, clientDir)}`);
-  for (const w of warnings) console.warn(`  ⚠ ${w}`);
+  const routes: ReportRoute[] = [
+    ...[...pageStats].map(([url, stat]): ReportRoute => ({ kind: "page", url, ...stat })),
+    ...(notFound.copies
+      ? [{ kind: "404", url: "/404.html", ...notFound } satisfies ReportRoute]
+      : []),
+    ...dynamic.map((url): ReportRoute => ({ kind: "server", url })),
+    // On a server target the catch-all renders not-found pages per request.
+    ...(catchAll && deploy !== "static"
+      ? [{ kind: "server", url: catchAll } satisfies ReportRoute]
+      : []),
+    ...[...fileSizes].map(([url, size]): ReportRoute => ({ kind: "file", url, bytes: size })),
+  ];
+  const report: BuildReport = {
+    root,
+    deploy,
+    clientDir,
+    locales: i18n ? { list: i18n.locales, default: i18n.defaultLocale } : null,
+    buildMs,
+    renderMs: performance.now() - t1,
+    totalMs: performance.now() - t0,
+    routes,
+    redirects,
+    warnings,
+  };
+  print(formatBuildReport(report, { verbose: options.verbose }));
 
-  return { pages: writtenPages, endpoints: writtenEndpoints, dynamic, redirects, warnings };
+  return { pages: writtenPages, endpoints: writtenEndpoints, dynamic, redirects, warnings, report };
 }
