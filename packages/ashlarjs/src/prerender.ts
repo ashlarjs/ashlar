@@ -307,13 +307,35 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   };
 
   const failures: RenderFailure[] = [];
-  const renderHtml = async (url: string, target: string, okStatus: number) => {
-    let res: Response;
+  /**
+   * Render one URL, holding back what it logs: the production bundle prints a bare
+   * "Internal Server Error" stack for a page that throws, and the diagnosis that
+   * follows says it better. A page that renders replays its logs as they were.
+   */
+  const quietly = async (url: string): Promise<Response | null> => {
+    const logged: [method: "error" | "warn", args: unknown[]][] = [];
+    const { error, warn } = console;
+    console.error = (...args: unknown[]) => void logged.push(["error", args]);
+    console.warn = (...args: unknown[]) => void logged.push(["warn", args]);
+    let res: Response | null = null;
     try {
       res = await handleRequest(new Request(origin + url), { renderMode: "async" });
+      // Streams can still log while the body is read; read it inside the capture.
+      const body = await res.text();
+      res = new Response(body, res);
     } catch {
-      return { status: 500 };
+      res = null;
+    } finally {
+      console.error = error;
+      console.warn = warn;
     }
+    if (res && res.status < 500) for (const [method, args] of logged) console[method](...args);
+    return res;
+  };
+
+  const renderHtml = async (url: string, target: string, okStatus: number) => {
+    const res = await quietly(url);
+    if (!res) return { status: 500 };
     const location = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && location) {
       const to = location.startsWith(origin) ? location.slice(origin.length) || "/" : location;

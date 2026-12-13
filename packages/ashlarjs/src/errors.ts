@@ -27,15 +27,19 @@ export function parseErrorDetails(err: unknown): { message: string; loc: SourceL
  */
 export function projectFrame(stack: string | undefined, root: string): SourceLocation | null {
   if (!stack) return null;
+  // The first frame in the app; failing that, the first outside node_modules (linked
+  // workspace source, such as a component library checked out next to the app).
+  let outside: SourceLocation | null = null;
   for (const line of stack.split("\n")) {
     const m = /\(?((?:file:\/\/)?\/[^():]+?)(?:\?[^:]*)?:(\d+):(\d+)\)?\s*$/.exec(line.trim());
     if (!m) continue;
     const file = m[1]!.replace(/^file:\/\//, "");
-    if (!file.startsWith(root + path.sep) || file.includes(`${path.sep}node_modules${path.sep}`))
-      continue;
-    return { file, line: Number(m[2]), column: Number(m[3]) };
+    if (file.includes(`${path.sep}node_modules${path.sep}`)) continue;
+    const loc = { file, line: Number(m[2]), column: Number(m[3]) };
+    if (file.startsWith(root + path.sep)) return loc;
+    outside ??= loc;
   }
-  return null;
+  return outside;
 }
 
 /** Two lines either side of `loc`, with a caret under the column. */
