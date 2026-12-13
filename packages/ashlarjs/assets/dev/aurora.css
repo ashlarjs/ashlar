@@ -1,0 +1,129 @@
+/* AshlarUI Aurora adapted for the static dev pages. Apply data-aurora
+   to the clipped artwork container, with content directly inside. */
+[data-aurora] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--aurora-base, #0d1026);
+}
+[data-aurora]::before,
+[data-aurora]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-aurora="hero"] {
+  --aurora-base: #101339;
+  color: white;
+}
+[data-aurora="hero"]::before {
+  inset: -8%;
+  background:
+    radial-gradient(ellipse 28% 37% at 79% 19%, #c0cdff, #8194ff 42%, transparent 98%),
+    radial-gradient(ellipse 42% 62% at 69% 34%, #7651ff 12%, #4234c7 53%, transparent 85%),
+    radial-gradient(ellipse 32% 58% at 90% 79%, #3157ec, transparent),
+    radial-gradient(ellipse 45% 62% at 19% 99%, #6350ed, transparent);
+  filter: blur(14px);
+}
+[data-aurora="hero"]::after {
+  background:
+    linear-gradient(90deg, #0a0b3244, #100f395c 50%, transparent 75%),
+    radial-gradient(ellipse 40% 58% at 53% 80%, #090930 5%, transparent 90%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-aurora="hero"]::before {
+    animation: ashlar-drift 18s ease-in-out infinite alternate;
+  }
+}
+@keyframes ashlar-drift {
+  to {
+    transform: translate(3%, 4%) scale(1.04);
+  }
+}
+[data-aurora="panel"] {
+  color: white;
+  background:
+    radial-gradient(ellipse 45% 120% at 80% 120%, #32265a, transparent),
+    radial-gradient(ellipse 44% 145% at 18% -30%, #1b2a50, transparent), #11121d;
+}
+[data-aurora^="card-"]::before {
+  inset: -44%;
+  transform: rotate(var(--turn));
+  background:
+    radial-gradient(ellipse 35% 44% at 70% 20%, var(--glint), var(--glow) 39%, transparent 86%),
+    radial-gradient(ellipse 34% 39% at 30% 80%, var(--glint), var(--glow) 44%, transparent 92%),
+    radial-gradient(ellipse 63% 50%, var(--body), transparent);
+}
+[data-aurora^="card-"]::after {
+  background:
+    radial-gradient(ellipse 78% 76%, transparent 35%, #07080c77 88%, #07080cc4),
+    radial-gradient(
+      ellipse var(--arc),
+      transparent 56%,
+      var(--glow) var(--edge, 68%),
+      var(--glint) 71%,
+      transparent var(--fade, 71.6%)
+    ),
+    radial-gradient(ellipse 62% 58% at 50% 50%, var(--body), transparent);
+}
+[data-aurora="card-1"] {
+  --aurora-base: #180f39;
+  --body: #5736a0;
+  --glow: #9452ff;
+  --glint: #ecdcff;
+  --turn: 12deg;
+  --arc: 96% 114% at 73% 5%;
+}
+[data-aurora="card-2"] {
+  --aurora-base: #071537;
+  --body: #104692;
+  --glow: #126dff;
+  --glint: #77efff;
+  --edge: 62%;
+  --fade: 78%;
+  --turn: 68deg;
+  --arc: 77% 162% at 30% 100%;
+}
+[data-aurora="card-3"] {
+  --aurora-base: #00262a;
+  --body: #036460;
+  --glow: #00b99a;
+  --glint: #b2ffdf;
+  --turn: -14deg;
+  --arc: 104% 90% at 20% 18%;
+}
+[data-aurora="card-4"] {
+  --aurora-base: #36101b;
+  --body: #a73619;
+  --glow: #ff6024;
+  --glint: #ffe1a7;
+  --turn: 85deg;
+  --arc: 90% 173% at 92% 70%;
+}
+[data-aurora="card-5"] {
+  --aurora-base: #080b12;
+  --body: #222534;
+  --glow: #2454ff;
+  --glint: #a6dfff;
+  --edge: 70%;
+  --turn: 38deg;
+  --arc: 129% 114% at 31% 87%;
+}
+[data-aurora="card-6"] {
+  --aurora-base: #270c25;
+  --body: #8b174f;
+  --glow: #ed248a;
+  --glint: #ffa6ca;
+  --edge: 65%;
+  --fade: 85%;
+  --turn: -53deg;
+  --arc: 122% 97% at 90% 92%;
+}
+[data-aurora="card-5"]::before {
+  opacity: 0.23;
+}
+[data-aurora="card-5"]::after {
+  --body: #13151e;
+}

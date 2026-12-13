@@ -6,6 +6,7 @@
     "ashlar": "./src/cli.ts"
   },
   "files": [
+    "assets",
     "src",
     "styles"
   ],

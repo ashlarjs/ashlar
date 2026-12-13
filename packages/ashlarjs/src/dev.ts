@@ -49,7 +49,7 @@ function brandMark(size: number): string {
 }
 
 const FALLBACK_MARK =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="currentColor"/><path d="M21 44 32 20l11 24" fill="none" stroke="var(--background, #fff)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="currentColor"/><path d="M21 44 32 20l11 24" fill="none" stroke="var(--bg, #fff)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /** How a route renders, read from its source without executing it. */
 function renderModeOf(entry: RouteManifestEntry, file: string, deploy: DeployTarget): string {
