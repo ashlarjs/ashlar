@@ -1,0 +1,106 @@
+---
+title: MDX
+description: Markdown and MDX files in src/routes are pages, compiled to Solid components.
+order: 1
+---
+
+An `.mdx` file in `src/routes` is a page. It compiles to a Solid component at build time, so it
+can import and render your own components, and it is prerendered by default.
+
+```mdx
+---
+title: Getting started
+description: Install the package and render the first chart.
+---
+
+import { Chart } from "../components/chart";
+
+# Getting started
+
+Install the package, then render a chart:
+
+<Chart data={[3, 1, 4, 1, 5]} />
+```
+
+## Frontmatter
+
+YAML between `---` lines at the top of the file. `title` becomes the page's `<title>` and
+`description` its meta description. The whole object is exported as `frontmatter`, for
+layouts and indexes that import the page:
+
+```ts
+import { frontmatter } from "./getting-started.mdx";
+```
+
+A title template adds the site name to every MDX page's `<title>`:
+
+```ts
+ashlar({ mdx: { titleTemplate: "%s · My docs" } });
+```
+
+## Table of contents
+
+Each `h2`, `h3` and `h4` gets an `id` from its text, and the page exports the list as `toc`:
+
+```ts
+import { toc } from "./getting-started.mdx";
+// [{ depth: 2, id: "install", text: "Install" }, …]
+```
+
+Two headings with the same text get `install` and `install-1`.
+
+## Code blocks
+
+Fenced code is highlighted with Shiki when the page builds, so no highlighter ships to the
+browser. The output carries both a light and a dark theme as CSS variables; import the styles
+that pick one:
+
+```ts
+import "ashlarjs/styles/shiki.css";
+```
+
+The dark theme applies under a `.dark` ancestor. Highlighted languages: `tsx`, `ts`, `jsx`,
+`js`, `bash`, `sh`, `json`, `css`, `html`, `md` and `mdx`. Others render as plain text.
+
+## GitHub Flavored Markdown
+
+Tables, strikethrough, task lists and bare links work as they do on GitHub:
+
+| Syntax                | Result         |
+| --------------------- | -------------- |
+| `~~old~~`             | ~~old~~        |
+| `- [x] done`          | a checked task |
+| `https://solidjs.com` | a link         |
+
+## Components for Markdown
+
+`mdx.components` names a module whose `components` export replaces the elements Markdown
+renders, or adds components pages can use without importing them:
+
+```ts
+// vite.config.ts
+ashlar({ mdx: { components: "/src/mdx-components.tsx" } });
+```
+
+```tsx
+// src/mdx-components.tsx
+import type { ParentProps } from "solid-js";
+
+export const components = {
+  Note: (props: ParentProps) => <aside class="note">{props.children}</aside>,
+};
+```
+
+Now any page can write `<Note>Remember this.</Note>`. Quartzdocs uses this to give every docs
+page its headings, code blocks and callouts.
+
+## Plugins
+
+Add remark and rehype plugins after the built-in ones:
+
+```ts
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+
+ashlar({ mdx: { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] } });
+```

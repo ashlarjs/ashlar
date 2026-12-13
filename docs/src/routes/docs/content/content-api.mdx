@@ -1,0 +1,52 @@
+---
+title: Reading content
+description: Read Markdown and MDX files as data for navigation, search and llms.txt.
+order: 2
+---
+
+`ashlarjs/content` reads `.md` and `.mdx` files without compiling them. Use it in Node, at dev
+and build time, for anything that needs every page at once: a sidebar, a search index, a
+sitemap, `llms.txt`, or a Markdown copy of each page.
+
+```ts
+import { listContent, readContent } from "ashlarjs/content";
+
+for (const file of listContent("src/routes/docs")) {
+  const page = readContent(file);
+  console.log(page.frontmatter.title, page.toc.length);
+}
+```
+
+## `ContentPage`
+
+`readContent(file)` and `parseContent(source, file?)` return:
+
+| Field         |                                                                              |
+| ------------- | ---------------------------------------------------------------------------- |
+| `file`        | The absolute path.                                                           |
+| `frontmatter` | The parsed YAML, or `{}`.                                                    |
+| `toc`         | The page's `h2`–`h4`, with the same ids the rendered page gives them.        |
+| `body`        | The Markdown after the frontmatter, without MDX `import` and `export` lines. |
+
+`toc` matches the compiled page's own `toc` export, so links built from it land on the right
+heading. Headings inside code fences are skipped.
+
+## `listContent(dir, extensions?)`
+
+Every `.mdx` and `.md` file under `dir`, sorted by path. Pass `extensions` to change which
+files it lists.
+
+## Slugs
+
+`ashlarjs/slug` has the function that gives headings their ids, for anything that needs to
+link to a heading from outside the page:
+
+```ts
+import { createSlugger, slugify } from "ashlarjs/slug";
+
+slugify("Render modes"); // "render-modes"
+
+const slug = createSlugger();
+slug("Install"); // "install"
+slug("Install"); // "install-1"
+```

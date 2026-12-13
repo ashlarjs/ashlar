@@ -1,0 +1,64 @@
+---
+title: Redirects
+description: Move URLs with the redirects option; servers answer them and static hosts get _redirects.
+order: 4
+---
+
+List redirects in `vite.config.ts`. A string destination is a permanent (301) redirect:
+
+```ts
+ashlar({
+  redirects: {
+    "/docs/btn": "/docs/button",
+    "/components/:slug": "/docs/:slug",
+    "/blog/*": "/posts/:splat",
+    "/old-guide": { to: "/guide", status: 302 },
+  },
+});
+```
+
+- `:name` matches one path segment, and a final `*` (or `*name`) matches the rest of the path.
+- The destination can reuse them: `:name`, and `:splat` (or `:name`) for the rest.
+- A redirect to a path on the same site keeps the request's query string.
+- With [i18n](/docs/content/i18n), every rule also applies under each locale prefix:
+  `/ja/docs/btn` goes to `/ja/docs/button`.
+
+## Where they are answered
+
+| Target                           | How                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Dev server, `node`, `cloudflare` | Middleware answers before anything renders.                                                        |
+| `static`, `cloudflare`           | `ashlar build` writes `_redirects` for hosts that read it.                                         |
+| `static`                         | Each fixed source path also gets a small HTML page that redirects, for hosts without `_redirects`. |
+
+Cloudflare limits `_redirects` to 2,000 static and 100 dynamic rules; the build warns when a
+site goes over.
+
+## From a page
+
+A page can redirect from a query it starts in `preload`:
+
+```tsx
+import { query } from "@solidjs/router";
+import { defineFileRoute } from "@solidjs/router/fs";
+import { redirect } from "@solidjs/web";
+
+const guard = query(async () => redirect("/guide"), "start-guard");
+
+export const route = defineFileRoute("/start", {
+  preload: () => guard(),
+});
+
+export default function Start() {
+  guard();
+  return null;
+}
+```
+
+`ashlar build` records redirects that prerendered pages throw and writes them with the
+configured ones.
+
+<Callout title="Status codes" type="warning">
+  `@solidjs/router` 2.0.1 answers query redirects with 302, whatever status you pass. Put permanent
+  moves in the `redirects` option.
+</Callout>

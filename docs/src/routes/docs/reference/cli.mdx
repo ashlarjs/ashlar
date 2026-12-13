@@ -1,0 +1,66 @@
+---
+title: CLI
+description: ashlar build, its flags, the build summary and how errors are reported.
+order: 2
+---
+
+The `ashlar` command builds and prerenders. The dev server and preview run through Vite+:
+
+| Command        |                                                                          |
+| -------------- | ------------------------------------------------------------------------ |
+| `vp dev`       | The dev server.                                                          |
+| `ashlar build` | Build the client and server, then prerender `ssg()` pages and endpoints. |
+| `vp preview`   | Serve the build output.                                                  |
+| `vp check`     | Format, lint and type-aware checks.                                      |
+
+## `ashlar build`
+
+| Flag           |                                                                       |
+| -------------- | --------------------------------------------------------------------- |
+| `--skip-build` | Prerender the existing build output without building again.           |
+| `--verbose`    | List every route and redirect in the summary, not only the first few. |
+| `--strict`     | Exit with code 1 when the build has warnings.                         |
+
+The summary lists each route with its mode and size, then the client bundle and where the
+output went. This is the build of this site:
+
+```txt
+  ◭ AshlarJS v0.1.0  ·  build
+
+  ✓ Built client and server   1.98s
+  ✓ Prerendered               14 pages  ·  0 files  661ms
+
+  Route                                     Size
+  ┌ ○ /                                    21 kB
+  ├ ○ /404.html                            32 kB
+  ├ ○ /docs                                51 kB
+  ├ ○ /docs/content/content-api            59 kB
+  …
+  └ ○ /docs/routing/render-modes           66 kB
+
+  ○ prerendered
+
+  Client  19 JS files  656 kB  gzip 187 kB  ·  CSS 389 kB  gzip 30 kB
+  Output  dist/client  static site, upload as is
+
+  ✓ Done in 2.64s
+```
+
+Warnings, such as a dynamic `ssg()` page without `staticPaths`, are listed after the routes.
+
+## Errors
+
+`ashlar build` exits with code 1 when something fails, and points at the line that failed:
+
+- **A page that fails to prerender.** The build renders it again in development mode to find
+  the error's source, then prints the file, line and a code frame, with the URLs that failed.
+  See [Render modes](/docs/routing/render-modes#when-prerendering-fails).
+- **A route file that does not parse.** The build stops before bundling and shows the syntax
+  error in the route file, instead of leaving the route out.
+- **Compile errors** from Vite or Rolldown are shown the same way when they carry a location.
+
+## The dev server
+
+`vp dev` logs each page and endpoint request with its method, status and time. It notes routes
+as you add and remove files, and shows a route that fails to parse once, in the terminal and as
+the browser overlay, until you fix it. Turn the request log off with `devLog: false`.

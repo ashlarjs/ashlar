@@ -10,7 +10,10 @@
     "check": "pnpm -r exec vp check",
     "typecheck": "pnpm -r typecheck",
     "e2e": "pnpm --filter @ashlarjs/playground e2e",
-    "verify": "pnpm check && pnpm typecheck && pnpm build && pnpm e2e",
+    "docs:dev": "pnpm --filter @ashlarjs/docs dev",
+    "docs:build": "pnpm --filter @ashlarjs/docs build",
+    "docs:e2e": "pnpm --filter @ashlarjs/docs e2e",
+    "verify": "pnpm check && pnpm typecheck && pnpm build && pnpm e2e && pnpm docs:build && pnpm docs:e2e",
     "smoke:create": "pnpm --filter create-ashlarjs smoke"
   },
   "devDependencies": {

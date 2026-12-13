@@ -1,0 +1,45 @@
+---
+title: Installation
+description: Create an AshlarJS app with create-ashlarjs.
+order: 2
+---
+
+`create-ashlarjs` writes a new app, installs it and sets up git. It needs Node 22.18 or later.
+
+<Steps>
+  <Step title="Create the app">
+    <PmCommand command="pnpm create ashlarjs my-app" />
+    It asks for a folder, where the app will run, and whether to install dependencies.
+  </Step>
+  <Step title="Start the dev server">
+    ```sh cd my-app pnpm dev ``` Pages reload as you edit them. New files in `src/routes` become
+    pages without a restart.
+  </Step>
+  <Step title="Build">
+    <PmCommand command="pnpm run build" />
+    `ashlar build` builds the client and server, then prerenders every static page into `dist/`.
+  </Step>
+</Steps>
+
+## Where it will run
+
+The scaffolder asks for a deploy target and writes the config for it. You can change it later
+with the `deploy` option.
+
+| Target       | Output                                                                         |
+| ------------ | ------------------------------------------------------------------------------ |
+| `node`       | `dist/server/server.js`, a fetch handler for any Node host, plus `dist/client` |
+| `static`     | Only `dist/client`: every page prerendered, plus `404.html` and redirect files |
+| `cloudflare` | A Worker that serves prerendered pages as assets and renders the rest          |
+
+See [Deploy targets](/docs/deploy/targets).
+
+## Options
+
+Every prompt has a flag, so the scaffolder also runs without asking:
+
+```sh
+pnpm create ashlarjs my-app --deploy static --no-git --yes
+```
+
+All flags are on the [create-ashlarjs](/docs/reference/create-ashlarjs) page.

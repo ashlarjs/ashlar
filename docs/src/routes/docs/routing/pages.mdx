@@ -1,0 +1,124 @@
+---
+title: Pages and layouts
+description: Files in src/routes become pages, layouts and endpoints.
+order: 1
+---
+
+Every file in `src/routes` is a route. `.tsx` and `.mdx` files are pages; `.ts` files are
+[endpoints](/docs/routing/endpoints). The dev server picks up new files without a restart.
+
+## File names
+
+| File                      | URL                                    |
+| ------------------------- | -------------------------------------- |
+| `index.tsx`               | `/`                                    |
+| `about.tsx`               | `/about`                               |
+| `guide.mdx`               | `/guide`                               |
+| `blog/[id].tsx`           | `/blog/:id`                            |
+| `blog/[[page]].tsx`       | `/blog/:page?`                         |
+| `docs/[...path].tsx`      | `/docs/*path`                          |
+| `(marketing)/pricing.tsx` | `/pricing`, in the `(marketing)` group |
+| `[...404].tsx`            | every URL nothing else matches         |
+
+A folder in parentheses groups files without adding to the URL.
+
+## A page
+
+A page exports its component as the default export, and its route options as `route`:
+
+```tsx
+import { defineFileRoute } from "@solidjs/router/fs";
+import { ssg } from "ashlarjs";
+
+export const route = defineFileRoute("/about", { info: ssg() });
+
+export default function About() {
+  return <h1>About</h1>;
+}
+```
+
+`defineFileRoute` checks the path against the file name and types `params`. `info: ssg()`
+prerenders the page; see [Render modes](/docs/routing/render-modes).
+
+## Loading data
+
+Load data with a router `query`, and start it from `preload` so it begins as soon as the
+route matches, or when a link to it is hovered:
+
+```tsx
+import { query, type RouteProps } from "@solidjs/router";
+import { defineFileRoute } from "@solidjs/router/fs";
+import { createMemo } from "solid-js";
+
+const getPost = query(async (id: string) => {
+  const res = await fetch(`https://api.example.com/posts/${id}`);
+  return (await res.json()) as { title: string; body: string };
+}, "post");
+
+export const route = defineFileRoute("/blog/:id", {
+  preload: ({ params }) => void getPost(params.id),
+});
+
+export default function Post(props: RouteProps<typeof route>) {
+  const post = createMemo(() => getPost(props.params.id));
+  return (
+    <article>
+      <h1>{post().title}</h1>
+      <p>{post().body}</p>
+    </article>
+  );
+}
+```
+
+A memo over a promise is an async value in Solid 2, read like any other. Until it settles, the nearest `<Loading>`
+boundary shows its fallback; on the server, the page streams once it resolves.
+
+## Layouts
+
+A file next to a folder of the same name is the layout for everything in the folder:
+`docs.tsx` wraps every page in `docs/`.
+
+```tsx
+import type { ParentProps } from "solid-js";
+
+export default function DocsLayout(props: ParentProps) {
+  return (
+    <div class="docs">
+      <nav>…</nav>
+      <main>{props.children}</main>
+    </div>
+  );
+}
+```
+
+The layout stays mounted while you move between its pages, so its state survives navigation.
+The root layout is the function passed to `<Router>` in `src/App.tsx`.
+
+## Links
+
+Plain `<a href>` links are client-side navigations. Use the typed `paths` from
+`src/router.ts` so a renamed route is a type error, not a broken link:
+
+```tsx
+import { paths } from "../router";
+
+<a href={paths.blog("hello")}>Hello</a>; // "/blog/hello"
+```
+
+With `intentPreload()`, hovering or focusing a link loads the route's code and starts its
+`preload`.
+
+## Not found
+
+`[...404].tsx` catches every URL no other route matches. Set the status from `preload`, so
+servers answer 404 and `ashlar build` writes `404.html`:
+
+```tsx
+import { httpStatus } from "@solidjs/web";
+
+export const route = { preload: () => httpStatus(404) };
+
+export default function NotFound() {
+  return <h1>Not found</h1>;
+}
+```

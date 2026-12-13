@@ -1,0 +1,71 @@
+---
+title: Endpoints
+description: .ts files in src/routes answer HTTP requests, and can be prerendered to static files.
+order: 3
+---
+
+A `.ts` file in `src/routes` is an endpoint. It exports a function per HTTP method; each takes
+the request event and returns a `Response`.
+
+```ts
+// src/routes/api/time.ts → /api/time
+import type { APIEvent } from "filesystem-routing/api";
+
+export function GET(event: APIEvent) {
+  return Response.json({ now: Date.now(), url: event.request.url });
+}
+
+export async function POST(event: APIEvent) {
+  const body = await event.request.json();
+  return Response.json({ received: body }, { status: 201 });
+}
+```
+
+Endpoints run before pages render, on the dev server and on every server target.
+
+## Prerendered endpoints
+
+An endpoint whose output does not change between requests can be written to a file at build
+time. Export `prerender`:
+
+```ts
+// src/routes/llms.txt.ts → dist/client/llms.txt
+export const prerender = true;
+
+export function GET() {
+  return new Response("# My site\n", {
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+```
+
+`ashlar build` calls `GET` once and saves the body at the endpoint's path. That covers files such
+as `llms.txt`, `sitemap.xml`, `feed.xml` and JSON indexes.
+
+On a static build, an endpoint that is not prerendered does not exist, and the build warns about
+it.
+
+## File extensions in the URL
+
+Name a dynamic endpoint `[slug].md.ts` to serve `/docs/button.md`. The router alone would
+treat `slug.md` as one parameter; `endpointParams` removes the suffix and gives you `slug`:
+
+```ts
+// src/routes/docs/[slug].md.ts → /docs/:slug.md
+import { endpointParams } from "ashlarjs";
+import type { APIEvent } from "filesystem-routing/api";
+import { docs } from "../../content/docs";
+
+export const staticPaths = () => docs.map((doc) => ({ slug: doc.slug }));
+
+export function GET(event: APIEvent) {
+  const { slug } = endpointParams(event.params);
+  const doc = docs.find((d) => d.slug === slug);
+  if (!doc) return new Response("Not found\n", { status: 404 });
+  return new Response(doc.markdown, {
+    headers: { "content-type": "text/markdown; charset=utf-8" },
+  });
+}
+```
+
+`staticPaths` prerenders one file per entry, the same as for pages, so `prerender` is not needed.

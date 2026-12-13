@@ -1,0 +1,67 @@
+---
+title: Configuration
+description: Every option of the ashlar() Vite preset.
+order: 1
+---
+
+`ashlar()` from `ashlarjs/vite` is the whole framework setup. Every option is optional.
+
+```ts
+import { ashlar } from "ashlarjs/vite";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  plugins: [
+    ashlar({
+      deploy: "static",
+      siteUrl: "https://example.com",
+      redirects: { "/old": "/new" },
+      mdx: { titleTemplate: "%s · Example" },
+    }),
+  ],
+});
+```
+
+## Options
+
+| Option              | Default  |                                                                                                                                       |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy`            | `"node"` | `"node"`, `"static"` or `"cloudflare"`: where the app runs. See [Deploy targets](/docs/deploy/targets). `ASHLAR_DEPLOY` overrides it. |
+| `siteUrl`           |          | The canonical origin, such as `"https://example.com"`, for hreflang links and sitemaps.                                               |
+| `redirects`         |          | Source pattern to destination. See [Redirects](/docs/routing/redirects).                                                              |
+| `i18n`              |          | `{ locales, defaultLocale }` for locale-prefixed URLs. See [Internationalization](/docs/content/i18n).                                |
+| `mdx.titleTemplate` |          | The `<title>` of MDX pages, with `%s` for the frontmatter `title`.                                                                    |
+| `mdx.components`    |          | A module whose `components` export MDX pages render with. See [MDX](/docs/content/mdx#components-for-markdown).                       |
+| `mdx.remarkPlugins` |          | Added after the built-in remark plugins.                                                                                              |
+| `mdx.rehypePlugins` |          | Added after the built-in rehype plugins.                                                                                              |
+| `ssr`               | `true`   | Streaming server rendering. `false` sends a client-rendered shell; prerendered pages hydrate either way.                              |
+| `devLog`            | `true`   | Log each page and endpoint request in `vp dev`.                                                                                       |
+| `routes`            |          | `filesystem-routing` options, such as `dir` to read routes from another folder than `src/routes`.                                     |
+| `start`             |          | Start-mode options for `@solidjs/vite-plugin`. `middleware` and `clientSetup` run after AshlarJS's own.                               |
+| `solid`             |          | Any other `@solidjs/vite-plugin` options.                                                                                             |
+
+## What it sets up
+
+- `@solidjs/vite-plugin` in start mode: streaming SSR, hydration and server functions, with
+  `src/App.tsx` and `src/Document.tsx` as entries.
+- `filesystem-routing` for `.tsx` and `.mdx` pages and `.ts` endpoints, with typed paths in
+  `file-routes.d.ts`.
+- MDX compiled to Solid JSX, with frontmatter, GitHub Flavored Markdown, a `toc` export and Shiki.
+- Middleware for redirects and endpoints, and the handoff that lets prerendered pages hydrate.
+- One copy of `solid-js`, `@solidjs/web`, `@solidjs/router` and `@solidjs/meta`, even when
+  libraries bring their own.
+
+`file-routes.d.ts` and the `.ashlar` folder are generated on every run. Keep `.ashlar` out of
+git, and leave `file-routes.d.ts` out of formatting and lint.
+
+## Exports
+
+| Import                      |                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `ashlarjs`                  | `ssg`, `ssr`, `AshlarRuntime`, `endpointParams`, i18n helpers and types.             |
+| `ashlarjs/vite`             | `ashlar()`.                                                                          |
+| `ashlarjs/i18n`             | `localeRouting`, `useLocale`, `useLocalePath`, `LocaleAlternates`, `documentLocale`. |
+| `ashlarjs/content`          | `parseContent`, `readContent`, `listContent`, `slugify`.                             |
+| `ashlarjs/slug`             | `slugify`, `createSlugger`.                                                          |
+| `ashlarjs/prerender`        | `prerender()`, the function behind `ashlar build`.                                   |
+| `ashlarjs/styles/shiki.css` | Light and dark code colors.                                                          |

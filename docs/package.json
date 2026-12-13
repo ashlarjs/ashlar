@@ -1,0 +1,30 @@
+{
+  "name": "@ashlarjs/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "ashlar build",
+    "preview": "vp preview",
+    "check": "vp check",
+    "typecheck": "tsc --noEmit -p .",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "2.0.1",
+    "@solidjs/web": "^2.0.5",
+    "ashlarjs": "workspace:*",
+    "quartzdocs": "link:../../quartzdocs/packages/quartzdocs",
+    "solid-js": "^2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^22.0.0",
+    "filesystem-routing": "0.5.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.10.0"
+  }
+}

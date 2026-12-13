@@ -1,0 +1,109 @@
+---
+title: Project structure
+description: The files a new AshlarJS app starts with, and what each one does.
+order: 3
+---
+
+A new app has a handful of files. Everything else is a route.
+
+```txt
+my-app/
+├── public/              served as is
+├── src/
+│   ├── routes/          pages, layouts and endpoints
+│   │   ├── index.tsx    /
+│   │   ├── about.mdx    /about
+│   │   └── [...404].tsx anything else
+│   ├── App.tsx          the root: router and root layout
+│   ├── Document.tsx     the HTML shell
+│   ├── router.ts        the router and typed paths
+│   └── styles.css
+├── vite.config.ts       the ashlar() preset
+└── tsconfig.json
+```
+
+## `vite.config.ts`
+
+`ashlar()` is a Vite+ plugin preset. It adds Solid's start mode, file routes, MDX and the
+prerenderer. Its options are on the [Configuration](/docs/reference/configuration) page.
+
+```ts
+import { ashlar } from "ashlarjs/vite";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  plugins: [ashlar({ deploy: "static" })],
+});
+```
+
+## `src/router.ts`
+
+The router reads the file routes and exposes typed paths, so links are checked by TypeScript:
+
+```ts
+import { pageRoutes } from "virtual:file-routes";
+import { createRouter, intentPreload } from "@solidjs/router";
+import { fileRoutes } from "@solidjs/router/fs";
+
+export const Router = createRouter({
+  routes: fileRoutes(pageRoutes),
+  preloadLinks: intentPreload(),
+});
+
+export const { paths } = Router;
+```
+
+`paths()` is `"/"`, and `paths.about()` is `"/about"`. A route with a parameter takes it:
+`paths.docs("button")`.
+
+## `src/App.tsx`
+
+The root component renders the router and the root layout. `<AshlarRuntime />` goes inside
+the router once: it finishes the handoff from a prerendered page to the live app.
+
+```tsx
+import { AshlarRuntime } from "ashlarjs";
+import { Loading } from "solid-js";
+import { Router } from "./router";
+import "./styles.css";
+
+export default function App() {
+  return (
+    <Router>
+      {(props) => (
+        <>
+          <AshlarRuntime />
+          <Loading>{props.children}</Loading>
+        </>
+      )}
+    </Router>
+  );
+}
+```
+
+## `src/Document.tsx`
+
+The HTML around every page. Keep `<HydrationScript />` in the head.
+
+```tsx
+import { HydrationScript } from "@solidjs/web";
+import type { ParentProps } from "solid-js";
+
+export default function Document(props: ParentProps) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <HydrationScript />
+      </head>
+      <body>{props.children}</body>
+    </html>
+  );
+}
+```
+
+<Callout title="The head hydrates too" type="warning">
+Solid hydrates the document's `<head>` element by element. Add tags in `Document.tsx` or with
+`@solidjs/meta`, not by editing the built HTML, or the page fails to hydrate.
+</Callout>

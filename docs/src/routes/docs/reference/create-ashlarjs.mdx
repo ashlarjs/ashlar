@@ -1,0 +1,34 @@
+---
+title: create-ashlarjs
+description: Flags of the app scaffolder.
+order: 3
+---
+
+<PmCommand command="pnpm create ashlarjs my-app" />
+
+With no folder it asks for one. Each question it asks also has a flag, and `--yes` takes the
+default for anything not given, so it can run in scripts and CI.
+
+## Flags
+
+| Flag                |                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `--deploy <target>` | `node` (default), `static` or `cloudflare`. See [Deploy targets](/docs/deploy/targets). |
+| `--pm <name>`       | `pnpm`, `npm`, `bun` or `yarn`. Default: the one that ran the command.                  |
+| `--no-install`      | Skip installing dependencies.                                                           |
+| `--no-git`          | Skip `git init`. It is skipped anyway inside an existing repository.                    |
+| `--force`           | Write into a folder that is not empty.                                                  |
+| `-y`, `--yes`       | Accept the defaults for anything not given.                                             |
+| `--ashlar <spec>`   | The `ashlarjs` dependency, e.g. `link:../ashlarjs/packages/ashlarjs`.                   |
+| `-h`, `--help`      | Show the help.                                                                          |
+| `-v`, `--version`   | Show the version.                                                                       |
+
+## What it writes
+
+The app on the [Project structure](/docs/project-structure) page, plus:
+
+- `package.json` with `dev`, `build`, `preview`, `check` and `typecheck` scripts, and `deploy`
+  for Cloudflare;
+- the Vite+ toolchain pins, in `pnpm-workspace.yaml` for pnpm, `overrides` for npm and bun, or
+  `resolutions` for yarn;
+- `cloudflare.config.ts` for `--deploy cloudflare`.

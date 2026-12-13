@@ -1,0 +1,41 @@
+---
+title: Introduction
+description: AshlarJS is a Solid 2 framework for sites that render on the server and hydrate in the browser.
+order: 1
+---
+
+AshlarJS is a framework for Solid 2. It puts the official Solid stack together, so an app starts
+with file routes, streaming server rendering, prerendered pages and MDX, and builds for a static
+host, a Node server or Cloudflare.
+
+## What it is made of
+
+AshlarJS does not wrap Solid in its own runtime. A page is a Solid component, a route is a
+`@solidjs/router` route, and the server is Solid's own start mode. AshlarJS adds the parts an app
+needs around them:
+
+| Piece                                                         | From                                              |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| Components, reactivity, async                                 | `solid-js` 2                                      |
+| Server rendering, hydration, server functions                 | `@solidjs/web`, `@solidjs/vite-plugin` start mode |
+| Routing, preloading, typed paths                              | `@solidjs/router` 2                               |
+| File routes                                                   | `filesystem-routing`                              |
+| Prerendering, MDX, endpoints, redirects, i18n, deploy targets | AshlarJS                                          |
+| Dev server, build, lint and format                            | Vite+ (`vp`)                                      |
+
+## Every page picks how it renders
+
+A page is either prerendered at build time or rendered on each request. Prerendered pages
+are plain HTML files that hydrate in the browser; server pages stream. Both run the same
+component code, so moving a page from one to the other is a one-line change.
+See [Render modes](/docs/routing/render-modes).
+
+## Where to go next
+
+- [Installation](/docs/installation) creates an app.
+- [Project structure](/docs/project-structure) walks through the files it starts with.
+- [Pages and layouts](/docs/routing/pages) covers routing.
+
+<Callout title="Status">
+  AshlarJS is at 0.1 and not yet published to npm. The API can still change between releases.
+</Callout>

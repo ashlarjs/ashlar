@@ -1,0 +1,82 @@
+---
+title: Deploy targets
+description: Build for a static host, a Node server or Cloudflare Workers.
+order: 1
+---
+
+The `deploy` option says where the app will run. It changes what `ashlar build` writes and what
+`vp dev` runs pages in.
+
+```ts
+ashlar({ deploy: "static" });
+```
+
+The `ASHLAR_DEPLOY` environment variable overrides it, so one app can build for several targets:
+
+```sh
+ASHLAR_DEPLOY=cloudflare ashlar build
+```
+
+## `static`
+
+Nothing runs on a server. `ashlar build` prerenders every page, `.tsx` pages included, and
+writes `dist/client`:
+
+- an `index.html` per page, which hydrates in the browser;
+- prerendered [endpoints](/docs/routing/endpoints), such as `llms.txt`;
+- `404.html`, rendered from `[...404].tsx`;
+- `_redirects`, plus an HTML redirect page at each fixed source path.
+
+Upload `dist/client` to any static host. Endpoints that are not prerendered, server functions and
+`ssr()` pages do not exist there; the build warns about each one.
+
+## `node` (default)
+
+`ashlar build` writes `dist/client` and `dist/server/server.js`. The server exports a fetch
+handler: it serves prerendered pages, renders the rest on request, answers endpoints and
+redirects, and runs server functions. Run it on any host that speaks the fetch API.
+
+## `cloudflare`
+
+The server side runs in a Cloudflare Worker, in `workerd` on the dev server as well. Install
+the Cloudflare plugin and CLI:
+
+<PmCommand command="pnpm add -D @cloudflare/vite-plugin cf" />
+
+The Worker is configured in `cloudflare.config.ts`. The entry point is Solid's request handler:
+
+```ts
+import { defineConfig } from "cf/config";
+
+export default defineConfig({
+  worker: {
+    name: "my-app",
+    compatibilityDate: "2026-12-01",
+    // Solid's server runtime needs AsyncLocalStorage.
+    compatibilityFlags: ["nodejs_compat"],
+    entrypoint: "virtual:solid-ssr-handler",
+    // Prerendered pages and client files are static assets; the rest runs the Solid handler.
+    assets: { htmlHandling: "drop-trailing-slash", notFoundHandling: "none" },
+  },
+});
+```
+
+`ashlar build` writes the Worker in Cloudflare's build output format, with prerendered pages as
+static assets. Deploy it with:
+
+```sh
+ashlar build && cf deploy --prebuilt
+```
+
+`create-ashlarjs --deploy cloudflare` writes this file and a `deploy` script for you.
+
+## Comparing them
+
+|                           | `static`              | `node`     | `cloudflare`                |
+| ------------------------- | --------------------- | ---------- | --------------------------- |
+| Prerendered pages         | ✓                     | ✓          | ✓                           |
+| Pages rendered on request |                       | ✓          | ✓                           |
+| Endpoints on request      |                       | ✓          | ✓                           |
+| Server functions          |                       | ✓          | ✓                           |
+| Redirects                 | `_redirects` and HTML | middleware | middleware and `_redirects` |
+| `.tsx` page default       | `ssg`                 | `ssr`      | `ssr`                       |

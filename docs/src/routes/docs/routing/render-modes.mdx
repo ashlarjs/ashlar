@@ -1,0 +1,83 @@
+---
+title: Render modes
+description: Prerender a page at build time with ssg(), or render it on every request with ssr().
+order: 2
+---
+
+Each page renders in one of two modes:
+
+- **`ssg()`**: `ashlar build` renders the page to an HTML file. The browser loads that file and
+  hydrates it, so it is interactive like any other page.
+- **`ssr()`**: the server renders the page on each request and streams it.
+
+Both modes run the same component. Prerendering goes through the built request handler, the
+same code path as production server rendering, so a prerendered page hydrates normally.
+
+## Choosing a mode
+
+Set the mode in the route's `info`:
+
+```tsx
+import { defineFileRoute } from "@solidjs/router/fs";
+import { ssg } from "ashlarjs";
+
+export const route = defineFileRoute("/pricing", { info: ssg() });
+```
+
+| Page   | Default                                 |
+| ------ | --------------------------------------- |
+| `.mdx` | `ssg`                                   |
+| `.tsx` | `ssr`, or `ssg` with `deploy: "static"` |
+
+A static build has no server, so every page there is prerendered. A page that sets `ssr()`
+in a static build gets a warning: only client-side navigation can reach it.
+
+## Pages with parameters
+
+A dynamic route needs the list of parameters to prerender. Give it as `staticPaths`:
+
+```tsx
+import { defineFileRoute } from "@solidjs/router/fs";
+import { ssg } from "ashlarjs";
+import { posts } from "../../content/posts";
+
+export const route = defineFileRoute("/blog/:slug", {
+  info: ssg({ staticPaths: () => posts.map((post) => ({ slug: post.slug })) }),
+});
+```
+
+`staticPaths` may be async. Without it, the build warns that nothing was prerendered for the
+route. An entry that leaves out a parameter is a build error.
+
+## The query string and hash
+
+A prerendered page is built at a URL without a query string. When it hydrates,
+`<AshlarRuntime />` moves the app to the visitor's real URL, query and hash included, as a
+replace navigation that does not scroll. Search parameters read with `useSearchParams` then
+update as usual.
+
+## When prerendering fails
+
+A page that throws, or answers with a 5xx status, fails the build. `ashlar build` renders it
+again in development mode and prints the error at its source line:
+
+```txt
+  ✗ Error: Post not found
+    src/routes/blog/[slug].tsx:12:20  ·  /blog/hello
+
+      10 | const getPost = query(async (slug: string) => {
+      11 |   const post = posts.find((p) => p.slug === slug);
+    > 12 |   if (!post) throw new Error("Post not found");
+         |                    ^
+      13 |   return post;
+      14 | }, "post");
+
+  ✗ Build failed  ·  1 URL failed to prerender
+```
+
+The command exits with code 1, so CI stops there.
+
+## Without server rendering
+
+`ashlar({ ssr: false })` turns streaming server rendering off: the server sends a client-rendered
+shell and still answers server functions. Prerendered pages hydrate either way.
