@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.ashlar/
+.DS_Store

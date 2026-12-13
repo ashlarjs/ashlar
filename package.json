@@ -1,0 +1,17 @@
+{
+  "name": "ashlarjs-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.7.0",
+  "scripts": {
+    "dev": "pnpm --filter @ashlarjs/playground dev",
+    "build": "pnpm --filter @ashlarjs/playground build",
+    "prerender": "pnpm --filter @ashlarjs/playground prerender",
+    "check": "pnpm --filter @ashlarjs/playground check",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

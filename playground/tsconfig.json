@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["vite-plus/client"],
+    "paths": {
+      "@ashlar-ui/tokens/*": ["../../sidebar-index/ashlar-ui/packages/tokens/*"],
+      "@ashlar-ui/core/*": ["../../sidebar-index/ashlar-ui/packages/core/src/*"],
+      "@ashlar-ui/ui/*": ["../../sidebar-index/ashlar-ui/packages/ui/src/*"]
+    }
+  },
+  "include": ["app", ".ashlar", "vite.config.ts"]
+}

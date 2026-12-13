@@ -1,0 +1,38 @@
+{
+  "name": "ashlarjs",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./router": "./src/router.tsx",
+    "./query": "./src/query.ts",
+    "./head": "./src/head.ts",
+    "./i18n": "./src/i18n.ts",
+    "./endpoint": "./src/endpoint.ts",
+    "./vite": "./src/vite.ts",
+    "./prerender": "./src/prerender.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5",
+    "vite-plus": "^1.0.0"
+  },
+  "dependencies": {
+    "@mdx-js/rollup": "^3.1.0",
+    "@standard-schema/spec": "^1.0.0",
+    "remark-frontmatter": "^5.0.0",
+    "remark-mdx-frontmatter": "^5.2.0",
+    "shiki": "^3.0.0"
+  },
+  "devDependencies": {
+    "@solidjs/web": "^2.0.5",
+    "@types/node": "^22.0.0",
+    "solid-js": "^2.0.5",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.10.0"
+  }
+}
