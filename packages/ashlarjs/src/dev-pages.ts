@@ -51,6 +51,7 @@ function style() {
   return `${THEME}
 ${AURORA}
 :root{
+--focus-border:color-mix(in oklab,var(--foreground) 62%,transparent);
 --font-sans:"Onest Variable","Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"PingFang TC","Hiragino Sans",sans-serif;
 --font-mono:"Maple Mono",ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
@@ -60,58 +61,67 @@ body{margin:0}a{color:inherit;text-decoration:none}button{font:inherit;color:inh
 .mono{font-family:var(--font-mono)}
 .wrap{max-width:1200px;margin:0 auto;padding-inline:20px}@media (min-width:768px){.wrap{padding-inline:32px}}
 
-/* header: full width, transparent, scrolls away with the page */
-.nav{position:relative;z-index:20;display:flex;align-items:center;gap:16px;height:60px;padding:0 12px 0 20px}
-.nav-l{display:flex;align-items:center;flex:1;min-width:0}
-.brand{display:flex;align-items:center;gap:8px;flex-shrink:0;margin:-4px;padding:4px;border-radius:8px;font-size:20px;font-weight:600;letter-spacing:-.04em;line-height:1}
-.brand .ver{margin-inline-start:2px;padding:3px 6px;background:var(--fill-hover);border-radius:6px;font:11px var(--font-mono);letter-spacing:0;color:var(--muted-foreground)}
-.nav-links{position:relative;display:flex;align-items:center;margin-inline-start:14px}
-.nav-links .hl{position:absolute;top:0;left:0;height:36px;border-radius:8px;background:var(--fill-active);opacity:0;pointer-events:none}
-.nav-links a{position:relative;z-index:1;display:flex;align-items:center;height:36px;padding:0 10px;border-radius:8px;font-size:16px;color:var(--muted-foreground)}
-.nav-links a:hover{color:var(--foreground)}
-.search{position:relative;display:flex;align-items:center;width:min(350px,30vw);height:38px;border-radius:999px;background:var(--fill-hover);color:var(--muted-foreground)}
-.search:focus-within{box-shadow:inset 0 0 0 1px var(--fill-strong);color:var(--foreground)}
-.search svg{position:absolute;left:13px;pointer-events:none}
-.search input{width:100%;height:100%;padding:0 52px 0 40px;border:0;background:none;font:16px var(--font-sans);color:var(--foreground);outline:none}
-.search input::placeholder{color:var(--muted-foreground)}
-.search kbd{position:absolute;right:6px;display:flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:999px;background:var(--fill-active);font:12px var(--font-sans);color:var(--muted-foreground)}
-.nav-r{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:1}
-.ghost{display:flex;align-items:center;justify-content:center;height:36px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:16px;color:var(--muted-foreground);cursor:pointer}
-.ghost:hover{color:var(--foreground);background:var(--fill-hover)}
-.ghost.icon{width:36px;padding:0}
+/* header: same inset as the aurora panels, transparent, scrolls away with the page */
+.nav{position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;margin:0 12px;padding:0 6px}
+.nav-l{display:flex;align-items:center;min-width:0}
+.brand{display:flex;align-items:center;gap:9px;flex-shrink:0;margin:-4px;padding:4px 6px 4px 4px;border-radius:10px;font-size:19px;font-weight:600;letter-spacing:-.035em;line-height:1}
+.brand svg{flex-shrink:0}
+.ver{display:flex;align-items:center;gap:10px;margin-inline-start:4px;font:12px var(--font-mono);letter-spacing:0;color:var(--muted-foreground)}
+.ver::before{content:"";width:1px;height:14px;background:var(--border)}
+.nav-r{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 :root:not([data-theme=light]) .icon svg:last-child,:root[data-theme=light] .icon svg:first-child{display:none}
-.pill-btn{display:flex;align-items:center;height:32px;margin-inline-start:6px;padding:0 10px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:16px;font-weight:500;white-space:nowrap}
-.pill-btn:hover{background:color-mix(in srgb,var(--primary) 88%,var(--background))}
+.nav-sep{width:1px;height:18px;margin:0 4px;background:var(--border)}
 .nav :focus-visible{outline:2px solid var(--foreground);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){
-  .nav-links .hl{transition:transform .25s cubic-bezier(.2,.8,.2,1),width .25s cubic-bezier(.2,.8,.2,1),opacity .15s}
-  .nav-links a,.ghost,.pill-btn{transition:background-color .15s,color .15s}
 }
-@media (max-width:1023px){.nav-links{display:none}}
-@media (max-width:767px){.search,.brand .ver{display:none}.nav{padding:0 10px 0 16px}}
+@media (max-width:767px){.nav{height:58px}.ver,.nav-sep{display:none}}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:14px;border:0;font-size:16px;font-weight:500;cursor:pointer;transition:transform .15s,background .15s,opacity .15s}
-.btn:active{transform:translateY(1px)}.btn svg{transition:transform .2s}.btn:hover svg{transform:translateX(2px)}
-.btn-white{background:var(--primary);color:var(--primary-foreground)}.btn-white:hover{opacity:.92}
-.btn-glass{background:color-mix(in srgb,var(--foreground) 14%,transparent);color:var(--foreground);backdrop-filter:blur(10px)}.btn-glass:hover{background:color-mix(in srgb,var(--foreground) 22%,transparent)}
-[data-copy] .done{display:none}[data-copy][data-done] .done{display:inline-flex;align-items:center;gap:8px}[data-copy][data-done] .idle{display:none}
+/* Button: AshlarUI's button (packages/ui button.tsx) as a pill. Flat fills, hover changes
+   only the fill, a press dips to .97 (icon buttons .94), keyboard focus is an inner border. */
+.btn{position:relative;display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;
+  border:0;border-radius:999px;font:500 13px/18px var(--font-sans);white-space:nowrap;cursor:pointer;user-select:none;outline:none;
+  transition-property:box-shadow,background-color,color,opacity,scale;transition-duration:.15s;transition-timing-function:ease-out}
+.btn:active{scale:.97}
+@media (prefers-reduced-motion:reduce){.btn:active{scale:1}}
+.btn svg{width:16px;height:16px;flex-shrink:0;opacity:.8;pointer-events:none}
+.btn>span{display:inline-flex;align-items:center;gap:inherit}
+.btn.end{padding-inline-end:10px}.btn.start{padding-inline-start:10px}
+.btn-lg{height:36px;gap:8px;padding:0 14px;font-size:14px;line-height:20px}.btn-lg.end{padding-inline-end:12px}.btn-lg.start{padding-inline-start:12px}
+.btn-xl{height:44px;gap:8px;padding:0 20px;font-size:14px;line-height:20px}.btn-xl.end{padding-inline-end:18px}.btn-xl.start{padding-inline-start:18px}
+.btn-icon{width:32px;padding:0}.btn-icon-lg{width:36px;height:36px;padding:0}
+.btn-icon:active,.btn-icon-lg:active{scale:.94}
+.btn-primary{background:var(--primary);color:var(--primary-foreground)}
+.btn-primary:hover{background:var(--primary-hover)}.btn-primary:active{background:var(--primary-active)}
+.btn-secondary{background:var(--secondary);color:var(--secondary-foreground)}
+.btn-secondary:hover{background:color-mix(in oklab,var(--foreground) 6%,transparent)}
+.btn-ghost{background:transparent;color:var(--foreground)}.btn-ghost:hover{background:var(--secondary)}
+.btn-glass{background:color-mix(in oklab,var(--card) 70%,transparent);color:var(--foreground);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.btn-glass:hover{background:var(--card)}
+/* On aurora art the card tint turns muddy: there the glass is a light frost with a hairline edge. */
+[data-aurora] .btn-glass{background:color-mix(in oklab,var(--foreground) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--foreground) 16%,transparent)}
+[data-aurora] .btn-glass:hover{background:color-mix(in oklab,var(--foreground) 20%,transparent)}
+.btn:focus-visible{box-shadow:inset 0 0 0 1px var(--focus-border)}
+.btn-primary:focus-visible{box-shadow:inset 0 0 0 2px var(--primary),inset 0 0 0 3px color-mix(in oklab,currentColor 80%,transparent)}
+[data-copy] .done{display:none}[data-copy][data-done] .done{display:inline-flex}[data-copy][data-done] .idle{display:none}
 
 /* hero */
 .hero,.band{margin:0 12px;border-radius:32px}
 .hero-in{display:grid;gap:48px;align-items:center;padding:56px 24px 28px;max-width:1320px;margin:0 auto;min-height:min(760px,calc(100vh - 76px))}
 @media (min-width:1024px){.hero-in{grid-template-columns:1fr 1.02fr;padding:64px 56px}}
-.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.status-live{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 9px;border-radius:7px;
-  background:var(--success-subtle);color:var(--success-text);font-size:12px;font-weight:500;white-space:nowrap}
+.status{display:inline-flex;align-items:center;height:36px;padding:4px;border-radius:999px;
+  background:color-mix(in srgb,var(--foreground) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foreground) 14%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:13px;white-space:nowrap}
+.status-live{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 11px;border-radius:999px;
+  background:var(--foreground);color:var(--background);font-weight:500;box-shadow:0 1px 2px #0003}
 .status-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--success)}
 @media (prefers-reduced-motion:no-preference){
   .status-live::before{animation:server-pulse 1.8s ease-out infinite}
 }
-@keyframes server-pulse{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--success) 55%,transparent)}70%,to{box-shadow:0 0 0 5px transparent}}
-.status-meta{display:inline-flex;align-items:center;gap:10px;color:color-mix(in srgb,var(--foreground) 75%,transparent);font:12px var(--font-mono);font-variant-numeric:tabular-nums}
-.status-meta span+span{display:inline-flex;align-items:center;gap:10px}
-.status-meta span+span::before{content:"";width:3px;height:3px;border-radius:50%;background:color-mix(in srgb,var(--foreground) 44%,transparent)}
+@keyframes server-pulse{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--success) 60%,transparent)}70%,to{box-shadow:0 0 0 5px transparent}}
+.status-meta{display:inline-flex;align-items:center;color:color-mix(in srgb,var(--foreground) 78%,transparent);font-variant-numeric:tabular-nums}
+.status-meta span{display:inline-flex;align-items:center;padding:0 12px}
+.status-meta span+span{border-inline-start:1px solid color-mix(in srgb,var(--foreground) 20%,transparent);height:14px}
 .hero h1{margin:28px 0 0;font-size:calc(clamp(44px,5.8vw,84px) * .92);line-height:.98;font-weight:600;letter-spacing:-.045em;text-wrap:balance}
 .hero h1 span{display:block;color:color-mix(in srgb,var(--foreground) 55%,transparent)}
 .hero .lede{margin:24px 0 0;max-width:30rem;font-size:18px;line-height:1.6;color:color-mix(in srgb,var(--foreground) 78%,transparent);text-wrap:pretty}
@@ -148,8 +158,6 @@ body{margin:0}a{color:inherit;text-decoration:none}button{font:inherit;color:inh
 .win-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 8px 4px 10px}
 .win-foot .t1{font-size:16px;font-weight:500}
 .win-foot .t2{margin-top:2px;font-size:13px;color:color-mix(in srgb,var(--foreground) 60%,transparent)}
-.chip-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;border:0;background:color-mix(in srgb,var(--foreground) 14%,transparent);color:var(--foreground);font-size:14px;cursor:pointer}
-.chip-btn:hover{background:color-mix(in srgb,var(--foreground) 22%,transparent)}
 
 /* sections */
 .section{padding-block:120px 0}
@@ -265,7 +273,6 @@ const ARROW_UP_RIGHT = '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>';
 const CHEVRON = '<path d="m9 18 6-6-6-6"/>';
 const COPY =
   '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
-const SEARCH = '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>';
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const MOON = '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
 const SUN =
@@ -275,7 +282,7 @@ const FILE =
 
 /** Button content that swaps to "Copied" after a click. */
 const copyLabel = (label: string, size = 16) =>
-  `<span class="idle" style="display:inline-flex;align-items:center;gap:8px">${icon(COPY, size)}${esc(label)}</span><span class="done">${icon(CHECK, size)}Copied</span>`;
+  `<span class="idle">${icon(COPY, size)}${esc(label)}</span><span class="done">${icon(CHECK, size)}Copied</span>`;
 
 // ---------------------------------------------------------------------------
 // Shell
@@ -287,28 +294,6 @@ const FAVICON = `data:image/svg+xml,${encodeURIComponent(
 const HEAD_SCRIPT = `(()=>{try{if(localStorage.getItem("ashlar-dev-theme")==="light")document.documentElement.dataset.theme="light"}catch{}})()`;
 
 const BODY_SCRIPT = `
-const links=document.querySelector(".nav-links");
-if(links){
-  const hl=links.querySelector(".hl");
-  links.addEventListener("pointerover",(e)=>{
-    const a=e.target.closest("a");if(!a)return;
-    hl.style.width=a.offsetWidth+"px";hl.style.transform="translateX("+a.offsetLeft+"px)";hl.style.opacity="1";
-  });
-  links.addEventListener("pointerleave",()=>{hl.style.opacity="0"});
-}
-const jump=document.querySelector(".search input");
-if(jump){
-  document.addEventListener("keydown",(e)=>{
-    if((e.key==="k"&&(e.metaKey||e.ctrlKey))||(e.key==="/"&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))){e.preventDefault();jump.focus();jump.select()}
-    if(e.key==="Escape"&&document.activeElement===jump)jump.blur();
-  });
-  jump.addEventListener("keydown",(e)=>{
-    if(e.key!=="Enter")return;
-    let to=jump.value.trim();if(!to)return;
-    if(!to.startsWith("/"))to="/"+to;
-    location.href=to;
-  });
-}
 document.addEventListener("click",(e)=>{
   const copy=e.target.closest("[data-copy]");
   if(copy){navigator.clipboard?.writeText(copy.dataset.copy).then(()=>{copy.dataset.done="";setTimeout(()=>delete copy.dataset.done,1600)});return}
@@ -320,34 +305,17 @@ document.addEventListener("click",(e)=>{
 });`;
 
 function layout(ctx: PageContext, title: string, main: string, overview = false) {
-  const links = overview
-    ? [
-        ["routes", "Routes"],
-        ...(ctx.options.redirects.length ? [["redirects", "Redirects"]] : []),
-        ["config", "Config"],
-      ]
-    : [
-        ["routes", "File routes"],
-        ["project", "Project"],
-        ["features", "Built in"],
-      ];
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><link rel="icon" href="${FAVICON}"><script>${HEAD_SCRIPT}</script><style>${style()}</style></head><body>
 <header class="nav">
 <div class="nav-l">
-<a class="brand" href="/">${ctx.mark(24)}<span>AshlarJS</span><span class="ver">v${esc(ctx.ashlarVersion)}</span></a>
-<nav class="nav-links" aria-label="Page sections"><span class="hl" aria-hidden="true"></span>
-${links.map(([id, label]) => `<a href="#${id}">${label}</a>`).join("")}
-</nav>
+<a class="brand" href="/">${ctx.mark(22)}<span>AshlarJS</span><span class="ver">v${esc(ctx.ashlarVersion)}</span></a>
 </div>
-<label class="search">${icon(SEARCH, 18)}<input type="text" list="ashlar-routes" placeholder="Jump to a route" aria-label="Jump to a route" autocomplete="off" spellcheck="false"><kbd>⌘ K</kbd>
-<datalist id="ashlar-routes">${ctx.rows
-    .filter((r) => r.linkable)
-    .map((r) => `<option value="${esc(r.url)}"></option>`)
-    .join("")}</datalist></label>
+
 <div class="nav-r">
-<button class="ghost icon" type="button" data-theme-toggle aria-label="Toggle color theme">${icon(SUN, 18)}${icon(MOON, 18)}</button>
-<a class="pill-btn" href="${overview ? "/" : ctx.overviewPath}">${overview ? "Open app" : "Dev overview"}</a>
+<button class="btn btn-ghost btn-icon-lg icon" type="button" data-theme-toggle aria-label="Toggle color theme">${icon(SUN)}${icon(MOON)}</button>
+<span class="nav-sep" aria-hidden="true"></span>
+<a class="btn btn-primary btn-lg end" href="${overview ? "/" : ctx.overviewPath}">${overview ? "Open app" : "Dev overview"}${icon(ARROW_UP_RIGHT)}</a>
 </div></header>
 <main>${main}</main>
 <footer><div class="wrap foot"><span>Served by the AshlarJS dev server. Nothing on this page ships in a build.</span><span class="mono">ashlarjs ${esc(ctx.ashlarVersion)}</span></div></footer>
@@ -523,8 +491,8 @@ export function welcomePage(ctx: PageContext): string {
     <h1>Your app is live.<span>Give it a front page.</span></h1>
     <p class="lede">Nothing renders <code>/</code> yet, so the dev server shows this page in its place. Save a route as <code>${esc(file)}</code> and your page takes over: streamed, hydrated and hot-reloaded.</p>
     <div class="ctas">
-      <button class="btn btn-white" type="button" data-copy="${esc(SNIPPET_TEXT)}">${copyLabel("Copy starter page")}</button>
-      <a class="btn btn-glass" href="${ctx.overviewPath}">Dev overview ${icon(ARROW_UP_RIGHT)}</a>
+      <button class="btn btn-primary btn-xl start" type="button" data-copy="${esc(SNIPPET_TEXT)}">${copyLabel("Copy starter page")}</button>
+      <a class="btn btn-glass btn-xl end" href="${ctx.overviewPath}">Dev overview${icon(ARROW_UP_RIGHT)}</a>
     </div>
   </div>
   <div class="window">
@@ -537,7 +505,7 @@ export function welcomePage(ctx: PageContext): string {
     </div>
     <div class="win-foot">
       <div><div class="t1">Your first page</div><div class="t2 mono">${esc(file)} · ssg</div></div>
-      <button class="chip-btn" type="button" data-copy="${esc(SNIPPET_TEXT)}">${copyLabel("Copy", 15)}</button>
+      <button class="btn btn-glass start" type="button" data-copy="${esc(SNIPPET_TEXT)}">${copyLabel("Copy")}</button>
     </div>
   </div>
 </div></section>

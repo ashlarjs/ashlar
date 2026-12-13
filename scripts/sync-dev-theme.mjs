@@ -10,6 +10,7 @@ const source = process.argv[2] ?? new URL(
 const css = readFileSync(source, "utf8");
 const tokens = [
   "background", "foreground", "muted-foreground", "primary", "primary-foreground",
+  "primary-hover", "primary-active", "secondary", "secondary-foreground", "card",
   "shell", "code", "border", "fill-hover", "fill-active", "fill-strong",
   "success", "success-subtle", "success-text", "tag-purple-text", "tag-blue-text",
   "tag-orange-text", "tag-green-text", "shadow-lg", "shadow-xl",

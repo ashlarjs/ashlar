@@ -8,6 +8,11 @@
   --muted-foreground: oklch(70% 0 0);
   --primary: oklch(98.5% 0 0);
   --primary-foreground: oklch(10% 0 0);
+  --primary-hover: oklch(91% 0 0);
+  --primary-active: oklch(84% 0 0);
+  --secondary: var(--fill-hover);
+  --secondary-foreground: oklch(98.5% 0 0);
+  --card: oklch(22.5% 0 0);
   --shell: oklch(18% 0 0);
   --code: oklch(18.5% 0 0);
   --border: oklch(98.5% 0 0 / 0.055);
@@ -33,6 +38,11 @@
   --muted-foreground: oklch(51% 0 0);
   --primary: oklch(10% 0 0);
   --primary-foreground: oklch(100% 0 0);
+  --primary-hover: oklch(22% 0 0);
+  --primary-active: oklch(30% 0 0);
+  --secondary: var(--fill-hover);
+  --secondary-foreground: oklch(10% 0 0);
+  --card: oklch(100% 0 0);
   --shell: oklch(97.6% 0 0);
   --code: oklch(98.5% 0 0);
   --border: oklch(10% 0 0 / 0.05);
