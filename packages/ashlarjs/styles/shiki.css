@@ -1,0 +1,14 @@
+/* Build-time Shiki dual themes (defaultColor: false): pick the variables per mode. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+.shiki span {
+  background-color: transparent;
+}

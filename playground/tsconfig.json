@@ -8,12 +8,13 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite-plus/client"],
+    "types": ["vite-plus/client", "node"],
     "paths": {
       "@ashlar-ui/tokens/*": ["../../sidebar-index/ashlar-ui/packages/tokens/*"],
       "@ashlar-ui/core/*": ["../../sidebar-index/ashlar-ui/packages/core/src/*"],
       "@ashlar-ui/ui/*": ["../../sidebar-index/ashlar-ui/packages/ui/src/*"]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
-  "include": ["app", ".ashlar", "vite.config.ts"]
+  "include": ["src", "file-routes.d.ts", "vite.config.ts"]
 }

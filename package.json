@@ -7,9 +7,10 @@
   "scripts": {
     "dev": "pnpm --filter @ashlarjs/playground dev",
     "build": "pnpm --filter @ashlarjs/playground build",
-    "prerender": "pnpm --filter @ashlarjs/playground prerender",
-    "check": "pnpm --filter @ashlarjs/playground check",
-    "typecheck": "pnpm -r typecheck"
+    "check": "pnpm -r exec vp check",
+    "typecheck": "pnpm -r typecheck",
+    "e2e": "pnpm --filter @ashlarjs/playground e2e",
+    "verify": "pnpm check && pnpm typecheck && pnpm build && pnpm e2e"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

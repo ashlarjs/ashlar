@@ -1,7 +1,10 @@
 packages:
   - "packages/*"
   - "playground"
-  - "poc"
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000 # vp toolchain vite-plus-core
+  vitest@*: 5.1.2 # vp toolchain vitest
+
 minimumReleaseAgeExclude:
   - "@rollup/rollup-android-arm-eabi@4.71.0"
   - "@rollup/rollup-android-arm64@4.71.0"

@@ -1,4 +1,5 @@
 import { createHighlighter, type Highlighter } from "shiki";
+import { parse as parseYaml } from "yaml";
 
 export type TocHeading = {
   depth: number;
@@ -74,9 +75,24 @@ export function remarkAshlarToc() {
                       elements: toc.map((h) => ({
                         type: "ObjectExpression",
                         properties: [
-                          { type: "Property", kind: "init", key: { type: "Identifier", name: "depth" }, value: { type: "Literal", value: h.depth } },
-                          { type: "Property", kind: "init", key: { type: "Identifier", name: "id" }, value: { type: "Literal", value: h.id } },
-                          { type: "Property", kind: "init", key: { type: "Identifier", name: "text" }, value: { type: "Literal", value: h.text } },
+                          {
+                            type: "Property",
+                            kind: "init",
+                            key: { type: "Identifier", name: "depth" },
+                            value: { type: "Literal", value: h.depth },
+                          },
+                          {
+                            type: "Property",
+                            kind: "init",
+                            key: { type: "Identifier", name: "id" },
+                            value: { type: "Literal", value: h.id },
+                          },
+                          {
+                            type: "Property",
+                            kind: "init",
+                            key: { type: "Identifier", name: "text" },
+                            value: { type: "Literal", value: h.text },
+                          },
                         ],
                       })),
                     },
@@ -113,7 +129,9 @@ export function rehypeAshlarShiki() {
 
     const walk = (node: any, parent: any, index: number) => {
       if (node.type === "element" && node.tagName === "pre" && Array.isArray(node.children)) {
-        const codeNode = node.children.find((c: any) => c.type === "element" && c.tagName === "code");
+        const codeNode = node.children.find(
+          (c: any) => c.type === "element" && c.tagName === "code",
+        );
         if (codeNode) {
           const classes: string[] = Array.isArray(codeNode.properties?.className)
             ? codeNode.properties.className
@@ -143,5 +161,55 @@ export function rehypeAshlarShiki() {
     };
 
     walk(tree, null, -1);
+  };
+}
+
+/**
+ * Remark plugin: reads the YAML frontmatter and injects
+ * `<MdxHead title=… description=… />` (from `ashlarjs/mdx-head`) at the top of
+ * the document, so `.mdx` pages set their own <title> and meta description.
+ */
+export function remarkAshlarHead() {
+  return (tree: any) => {
+    const yamlNode = tree.children.find((n: any) => n.type === "yaml");
+    if (!yamlNode) return;
+    let data: Record<string, unknown> = {};
+    try {
+      data = (parseYaml(yamlNode.value) as Record<string, unknown>) ?? {};
+    } catch {
+      return;
+    }
+    const attrs = (["title", "description"] as const)
+      .filter((k) => typeof data[k] === "string" && data[k])
+      .map((k) => ({ type: "mdxJsxAttribute", name: k, value: data[k] as string }));
+    if (attrs.length === 0) return;
+
+    const local = "_AshlarMdxHead";
+    const importNode = {
+      type: "mdxjsEsm",
+      value: `import { MdxHead as ${local} } from "ashlarjs/mdx-head";`,
+      data: {
+        estree: {
+          type: "Program",
+          sourceType: "module",
+          body: [
+            {
+              type: "ImportDeclaration",
+              specifiers: [
+                {
+                  type: "ImportSpecifier",
+                  imported: { type: "Identifier", name: "MdxHead" },
+                  local: { type: "Identifier", name: local },
+                },
+              ],
+              source: { type: "Literal", value: "ashlarjs/mdx-head" },
+            },
+          ],
+        },
+      },
+    };
+    const element = { type: "mdxJsxFlowElement", name: local, attributes: attrs, children: [] };
+    const at = tree.children.indexOf(yamlNode) + 1;
+    tree.children.splice(at, 0, importNode, element);
   };
 }

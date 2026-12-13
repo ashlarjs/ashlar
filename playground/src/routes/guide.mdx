@@ -1,0 +1,27 @@
+---
+title: Native MDX route
+description: A plain .mdx file compiled to SolidJS 2 JSX.
+---
+
+import { LiveCounter } from "../components/live-counter";
+
+# AshlarJS Native MDX Route
+
+This page is a plain **`.mdx`** file at `src/routes/guide.mdx` — zero `.astro` syntax, zero `client:load` directives.
+
+Because AshlarJS compiles MDX straight into **SolidJS 2 JSX** inside the same single reactive root, you can embed live SolidJS 2 components directly inline:
+
+<LiveCounter label="Interactive SolidJS 2 signal inside guide.mdx" />
+
+## Why only `.tsx`, `.mdx` and `.ts`?
+
+- **One mental model**: every route, layout, and embedded widget uses standard SolidJS 2 JSX.
+- **Zero island serialization tax**: pass signals, functions, and context across MDX and layout boundaries directly.
+- **Instant transitions**: hovering links preloads the route chunk and its data.
+
+## Code blocks
+
+```tsx
+import { ssg } from "ashlarjs";
+export const route = defineFileRoute("/docs/:slug", { info: ssg({ staticPaths }) });
+```

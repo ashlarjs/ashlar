@@ -4,14 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev --port 4399",
-    "build": "vp build",
-    "prerender": "node --experimental-strip-types scripts/prerender.ts",
+    "dev": "vp dev",
+    "build": "ashlar build",
+    "preview": "vp preview",
     "check": "vp check",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "@kobalte/core": "^2.1.0",
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "2.0.1",
     "@solidjs/web": "^2.0.5",
     "ashlarjs": "workspace:*",
     "class-variance-authority": "^0.7.1",
@@ -26,6 +29,8 @@
     "@solidjs/vite-plugin": "^3.0.1",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^22.0.0",
+    "filesystem-routing": "0.5.0",
+    "playwright-core": "^1.66.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^7.0.2",
     "vite-plus": "^1.10.0"

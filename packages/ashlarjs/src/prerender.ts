@@ -1,172 +1,243 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { build as viteBuild } from "vite-plus";
-import type { EndpointDefinition } from "./endpoint.ts";
-import { renderHeadToString, type HeadConfig } from "./head.ts";
-import { localizePath, type I18nConfig } from "./i18n.ts";
-import type { RouteDefinition, RouteManifest } from "./router.tsx";
+import { createBuilder, createServer, type InlineConfig } from "vite-plus";
+import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
 
 export type PrerenderOptions = {
-  /** Project root directory. Default: process.cwd(). */
+  /** Project root. Default: `process.cwd()`. */
   root?: string;
-  /** Output directory. Default: "dist". */
-  outDir?: string;
-  /** SSR entry file relative to root. Default: "app/entry-server.tsx". */
-  ssrEntry?: string;
-  /** Multi-locale config: prerenders every static route across all locales with hreflang links. */
-  i18n?: I18nConfig;
-  /** Canonical site origin (e.g. "https://ashlarui.com") for hreflang/sitemap. */
-  siteUrl?: string;
-  /** Emit Cloudflare `_headers` and `404.html`. Default: true. */
-  cloudflare?: boolean;
+  /** Mode for `.tsx` pages without `ssg()`/`ssr()`. Default: `"ssr"` (not prerendered). `.mdx` pages default to `"ssg"`. */
+  defaultMode?: RenderMode;
+  /** Extra Vite config for the build. */
+  vite?: InlineConfig;
+  /** Skip `vite build` and prerender the existing `dist/`. */
+  skipBuild?: boolean;
 };
 
-type SsrBundle = {
-  manifest: RouteManifest;
-  renderUrl: (url: string) => Promise<{ html: string; head?: HeadConfig }>;
+export type PrerenderResult = {
+  pages: string[];
+  endpoints: string[];
+  dynamic: string[];
+  warnings: string[];
 };
 
-async function collectStaticUrls(manifest: RouteManifest, i18n?: I18nConfig): Promise<string[]> {
-  const baseUrls = new Set<string>();
+type ManifestRef = {
+  src?: string;
+  require?: () => Record<string, unknown>;
+  import?: () => Promise<Record<string, unknown>>;
+};
+type ManifestEntry = {
+  path: string;
+  page?: boolean;
+  $component?: ManifestRef;
+  $$route?: ManifestRef;
+  $GET?: ManifestRef;
+  [key: string]: unknown;
+};
 
-  for (const route of manifest.routes) {
-    const mod = await route.load();
-    const def = mod.Route as RouteDefinition | undefined;
-    const mode = def?.mode ?? (route.isMdx ? "ssg" : "spa");
-    if (mode !== "ssg") continue;
+const PARAM = /^(?::([A-Za-z0-9_]+)(\??)(\.[A-Za-z0-9.]+)?|\*([A-Za-z0-9_]*))$/;
 
-    if (!route.pattern.includes("$")) {
-      baseUrls.add(route.pattern);
+/** Strip `(group)` segments and trailing slashes: `/(marketing)/about/` -> `/about`. */
+function urlPattern(routePath: string): string {
+  const segs = routePath.split("/").filter((s) => s && !/^\(.*\)$/.test(s));
+  return "/" + segs.join("/");
+}
+
+function isDynamic(pattern: string) {
+  return pattern.split("/").some((s) => PARAM.test(s));
+}
+
+/** Fill `:name`, `:name?`, `:name.ext` and `*name` from a params object. */
+function fill(pattern: string, params: StaticParams): string | null {
+  const out: string[] = [];
+  for (const seg of pattern.split("/").filter(Boolean)) {
+    const m = PARAM.exec(seg);
+    if (!m) {
+      out.push(seg);
       continue;
     }
-
-    if (def?.staticPaths) {
-      const list = await def.staticPaths();
-      for (const params of list) {
-        let concrete = route.pattern;
-        for (const [k, v] of Object.entries(params)) {
-          concrete = concrete.replace(`$${k}`, encodeURIComponent(v));
-        }
-        baseUrls.add(concrete);
-      }
+    const [, name, optional, suffix, splat] = m;
+    const key = name ?? splat ?? "";
+    const value = params[key] ?? (suffix ? params[key + suffix] : undefined);
+    if (value === undefined || value === "") {
+      if (optional || splat !== undefined) continue;
+      return null;
     }
+    const encoded =
+      splat !== undefined
+        ? value.split("/").map(encodeURIComponent).join("/")
+        : encodeURIComponent(value);
+    out.push(suffix && !value.endsWith(suffix) ? encoded + suffix : encoded);
   }
-
-  const allUrls = new Set<string>();
-  const locales = i18n?.locales?.length ? i18n.locales : [i18n?.defaultLocale ?? "en"];
-  for (const base of baseUrls) {
-    for (const loc of locales) {
-      allUrls.add(localizePath(base, loc, i18n));
-    }
-  }
-  return [...allUrls].sort();
+  return "/" + out.join("/");
 }
 
-async function emitStaticEndpoints(manifest: RouteManifest, outDir: string, siteUrl: string): Promise<string[]> {
-  const emitted: string[] = [];
-  for (const ep of manifest.endpoints ?? []) {
-    const mod = await ep.load();
-    const def = (mod.Endpoint ?? mod.default) as EndpointDefinition | undefined;
-    if (!def?.get) continue;
-
-    const paramSets: Array<Record<string, string>> = ep.pattern.includes("$")
-      ? def.staticPaths
-        ? await def.staticPaths()
-        : []
-      : [{}];
-
-    for (const params of paramSets) {
-      let concrete = ep.pattern;
-      for (const [k, v] of Object.entries(params)) {
-        concrete = concrete.replace(`$${k}`, encodeURIComponent(v));
-      }
-      const res = await def.get({ params, url: new URL(concrete, siteUrl) });
-      const target = path.join(outDir, concrete.replace(/^\//, ""));
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, res.body, "utf8");
-      emitted.push(concrete);
-    }
-  }
-  return emitted.sort();
+/** A manifest entry is a layout when another entry nests under its path (`docs.tsx` + `docs/`). */
+function isLayout(entry: ManifestEntry, all: ManifestEntry[]) {
+  if (entry.path === "/" || entry.path.endsWith("/")) return false;
+  return all.some((o) => o !== entry && o.path.startsWith(entry.path + "/"));
 }
 
-function injectHtml(template: string, bodyHtml: string, head?: HeadConfig): string {
-  let out = template;
-  const headTags = renderHeadToString(head);
-  if (headTags) {
-    if (head?.title) {
-      out = out.replace(/<title>[^<]*<\/title>/, "");
-    }
-    out = out.replace("</head>", `    ${headTags}\n  </head>`);
-  }
-  out = out.replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`);
-  return out;
+/** Manifest refs carry a query (`src/routes/a.tsx?pick=default&lang.tsx`); strip it. */
+function sourceFile(ref: ManifestRef | undefined): string | undefined {
+  return ref?.src?.split("?")[0];
+}
+
+function htmlTarget(clientDir: string, url: string) {
+  return url === "/"
+    ? path.join(clientDir, "index.html")
+    : path.join(clientDir, url.slice(1), "index.html");
 }
 
 /**
- * Full AshlarJS SSG prerender pipeline powered by Vite+:
- * 1. Client Vite+ production build -> `dist/`
- * 2. SSR Vite+ build -> `dist/.ssr/`
- * 3. Pre-render every SSG route across all configured i18n locales to full SEO HTML
- * 4. Emit static `.ts` endpoints (`llms.txt`, `sitemap.xml`, `docs/*.md`, `r/*.json`)
- * 5. Emit Cloudflare `_headers` and `404.html`
+ * `ashlar build`: Vite build (client + server via start mode), then multi-page SSG.
+ *
+ * Every SSG page is rendered through the built request handler — the same code
+ * path as production SSR — so prerendered HTML hydrates normally. `.ts`
+ * endpoints with `export const prerender = true` (or `staticPaths`) are written
+ * as static files (`llms.txt`, `sitemap.xml`, `docs/*.md`, `r/*.json`).
  */
-export async function prerenderSite(options: PrerenderOptions = {}) {
+export async function prerender(options: PrerenderOptions = {}): Promise<PrerenderResult> {
   const root = path.resolve(options.root ?? process.cwd());
-  const outDir = path.resolve(root, options.outDir ?? "dist");
-  const ssrOutDir = path.join(outDir, ".ssr");
-  const ssrEntry = path.resolve(root, options.ssrEntry ?? "app/entry-server.tsx");
-  const siteUrl = options.siteUrl ?? "https://ashlarui.com";
-
   const t0 = performance.now();
 
-  await viteBuild({ root, build: { outDir, emptyOutDir: true } });
+  if (!options.skipBuild) {
+    const builder = await createBuilder({ root, logLevel: "warn", ...options.vite });
+    await builder.buildApp();
+  }
 
-  await viteBuild({
+  const clientDir = path.join(root, "dist/client");
+  const serverEntry = path.join(root, "dist/server/server.js");
+  if (!fs.existsSync(serverEntry)) {
+    throw new Error(
+      `[ashlar] ${path.relative(root, serverEntry)} not found — prerendering needs \`ssr: true\` (the default).`,
+    );
+  }
+
+  // Read the route manifest and route configs through Vite's SSR module loader.
+  const vite = await createServer({
     root,
-    build: {
-      ssr: ssrEntry,
-      outDir: ssrOutDir,
-      emptyOutDir: true,
-      rollupOptions: { output: { entryFileNames: "entry-server.mjs" } },
-    },
-    ssr: { noExternal: ["ashlarjs"] },
+    logLevel: "error",
+    appType: "custom",
+    server: { middlewareMode: true, hmr: false, ws: false },
+    ...options.vite,
   });
 
-  const template = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
-  const ssrMod = (await import(pathToFileURL(path.join(ssrOutDir, "entry-server.mjs")).href)) as SsrBundle;
-  const urls = await collectStaticUrls(ssrMod.manifest, options.i18n);
+  const pages = new Set<string>();
+  const endpoints = new Map<string, string>(); // url -> pattern
+  const dynamic: string[] = [];
+  const warnings: string[] = [];
 
-  for (const url of urls) {
-    const { html, head } = await ssrMod.renderUrl(url);
-    const fullHtml = injectHtml(template, html, head);
-    const target =
-      url === "/"
-        ? path.join(outDir, "index.html")
-        : path.join(outDir, url.replace(/^\//, ""), "index.html");
+  try {
+    const manifest = (await vite.ssrLoadModule("virtual:file-routes")) as {
+      default: ManifestEntry[];
+    };
+    const entries = manifest.default;
+
+    for (const entry of entries) {
+      const pattern = urlPattern(entry.path);
+      if (pattern.includes("*") && !entry.$GET) continue; // catch-all pages (404) are never prerendered
+
+      if (entry.page) {
+        if (isLayout(entry, entries)) continue;
+        const routeMod = entry.$$route?.require?.() ?? {};
+        const info = readAshlarInfo((routeMod.route as { info?: never } | undefined)?.info);
+        const isMdx = sourceFile(entry.$component)?.endsWith(".mdx") ?? false;
+        const mode = info?.mode ?? (isMdx ? "ssg" : (options.defaultMode ?? "ssr"));
+        if (mode !== "ssg") {
+          dynamic.push(pattern);
+          continue;
+        }
+        if (!isDynamic(pattern)) {
+          pages.add(pattern);
+          continue;
+        }
+        if (!info?.staticPaths) {
+          warnings.push(
+            `${pattern} is SSG with dynamic params but has no staticPaths — nothing prerendered.`,
+          );
+          continue;
+        }
+        for (const params of await info.staticPaths()) {
+          const url = fill(pattern, params);
+          if (url) pages.add(url);
+          else
+            warnings.push(
+              `${pattern}: staticPaths entry ${JSON.stringify(params)} is missing a param.`,
+            );
+        }
+        continue;
+      }
+
+      const endpointFile = sourceFile(entry.$GET);
+      if (endpointFile) {
+        const mod = (await vite.ssrLoadModule(endpointFile)) as {
+          prerender?: boolean;
+          staticPaths?: () => StaticParams[] | Promise<StaticParams[]>;
+        };
+        if (!mod.prerender && !mod.staticPaths) continue;
+        if (!isDynamic(pattern)) {
+          endpoints.set(pattern, pattern);
+        } else if (mod.staticPaths) {
+          for (const params of await mod.staticPaths()) {
+            const url = fill(pattern, params);
+            if (url) endpoints.set(url, pattern);
+          }
+        } else {
+          warnings.push(`${pattern} sets prerender but has dynamic params and no staticPaths.`);
+        }
+      }
+    }
+  } finally {
+    await vite.close();
+  }
+
+  const { handleRequest } = (await import(pathToFileURL(serverEntry).href)) as {
+    handleRequest: (
+      request: Request,
+      init?: { renderMode?: "stream" | "async" },
+    ) => Promise<Response>;
+  };
+  const origin = "http://ashlar.prerender";
+
+  const writtenPages: string[] = [];
+  for (const url of [...pages].sort()) {
+    const res = await handleRequest(new Request(origin + url), { renderMode: "async" });
+    if (res.status !== 200) {
+      warnings.push(`${url} rendered with status ${res.status} — skipped.`);
+      continue;
+    }
+    // Mark the build-time URL so the client hydrates against it (ashlarjs/client-setup).
+    const marker = `<meta name="ashlar-ssg" content="${url.replace(/"/g, "&quot;")}">`;
+    const html = (await res.text()).replace("<head>", () => `<head>${marker}`);
+    const target = htmlTarget(clientDir, url);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, fullHtml, "utf8");
+    fs.writeFileSync(target, html, "utf8");
+    writtenPages.push(url);
   }
 
-  const emittedEndpoints = await emitStaticEndpoints(ssrMod.manifest, outDir, siteUrl);
-
-  if (options.cloudflare !== false) {
-    fs.writeFileSync(
-      path.join(outDir, "_headers"),
-      `/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`,
-      "utf8",
-    );
-    fs.writeFileSync(path.join(outDir, "404.html"), template, "utf8");
+  const writtenEndpoints: string[] = [];
+  for (const url of [...endpoints.keys()].sort()) {
+    const res = await handleRequest(new Request(origin + url));
+    if (res.status !== 200) {
+      warnings.push(`endpoint ${url} returned status ${res.status} — skipped.`);
+      continue;
+    }
+    const target = path.join(clientDir, url.slice(1));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, Buffer.from(await res.arrayBuffer()));
+    writtenEndpoints.push(url);
   }
-
-  fs.rmSync(ssrOutDir, { recursive: true, force: true });
 
   const ms = Math.round(performance.now() - t0);
   console.log(
-    `\n✓ AshlarJS prerendered ${urls.length} HTML routes + ${emittedEndpoints.length} static endpoints in ${ms}ms -> ${path.relative(root, outDir)}/`,
+    `\n✓ ashlar: ${writtenPages.length} pages + ${writtenEndpoints.length} endpoints prerendered in ${ms}ms`,
   );
-  for (const u of urls) console.log(`  • [html] ${u}`);
-  for (const e of emittedEndpoints) console.log(`  • [file] ${e}`);
-  return { urls, endpoints: emittedEndpoints };
+  for (const u of writtenPages) console.log(`  • [ssg]  ${u}`);
+  for (const u of writtenEndpoints) console.log(`  • [file] ${u}`);
+  for (const u of dynamic) console.log(`  • [ssr]  ${u}`);
+  for (const w of warnings) console.warn(`  ⚠ ${w}`);
+
+  return { pages: writtenPages, endpoints: writtenEndpoints, dynamic, warnings };
 }

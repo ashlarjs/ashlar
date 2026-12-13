@@ -1,0 +1,195 @@
+// Browser checks against the `ashlar build` output.
+// Static-first server (like Cloudflare assets + a Worker): files in dist/client
+// win, everything else goes to start mode's SSR handler.
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright-core";
+
+const root = path.resolve(import.meta.dirname, "..");
+const client = path.join(root, "dist/client");
+const { handleRequest } = await import(
+  pathToFileURL(path.join(root, "dist/server/server.js")).href
+);
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".md": "text/markdown; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  const candidates = [
+    path.join(client, decodeURIComponent(url.pathname)),
+    path.join(client, decodeURIComponent(url.pathname), "index.html"),
+  ];
+  const file = candidates.find(
+    (f) => f.startsWith(client) && fs.existsSync(f) && fs.statSync(f).isFile(),
+  );
+  if (file) {
+    res.writeHead(200, {
+      "content-type": types[path.extname(file)] ?? "application/octet-stream",
+      "x-served": "static",
+    });
+    return res.end(fs.readFileSync(file));
+  }
+  const r = await handleRequest(new Request(url, { method: req.method, headers: req.headers }));
+  res.writeHead(r.status, { ...Object.fromEntries(r.headers), "x-served": "ssr" });
+  res.end(Buffer.from(await r.arrayBuffer()));
+});
+await new Promise((r) => server.listen(4402, r));
+const base = "http://localhost:4402";
+
+const results = [];
+const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
+const text = async (page, sel) => ((await page.textContent(sel)) ?? "").trim();
+
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 520 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on(
+    "console",
+    (m) =>
+      m.type() === "error" && !m.location().url.endsWith("/favicon.ico") && errors.push(m.text()),
+  );
+
+  // 1. Prerendered page hydrates without a duplicate tree
+  const r1 = await page.goto(`${base}/docs/button`);
+  check("SSG page served as static file", r1.headers()["x-served"] === "static");
+  await page.click('[data-testid="layout-counter"]');
+  await page.waitForFunction(() =>
+    document.querySelector('[data-testid="layout-counter"]')?.textContent?.includes("1"),
+  );
+  check("hydrated (root button interactive)", true);
+  check(
+    "single tree after hydration",
+    (await page.locator("aside").count()) === 1 && (await page.locator("h1").count()) === 1,
+    `aside=${await page.locator("aside").count()} h1=${await page.locator("h1").count()}`,
+  );
+  check(
+    "active link marked by router",
+    (await page.getAttribute('aside a[href="/docs/button"]', "aria-current")) === "page",
+  );
+
+  // 2. Nested layout persistence + head updates + scroll reset
+  await page.click('[data-testid="docs-layout-pin"]');
+  await page.mouse.wheel(0, 2000);
+  await page.waitForFunction(() => window.scrollY > 0);
+  await page.click('aside a[href="/docs/calendar"]');
+  await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Calendar");
+  check(
+    "root layout state kept",
+    (await text(page, '[data-testid="layout-counter"]')).includes("1"),
+  );
+  check(
+    "docs layout state kept",
+    (await text(page, '[data-testid="docs-layout-pin"]')).includes("1"),
+  );
+  check(
+    "title updated",
+    (await page.title()) === "Calendar — AshlarUI · AshlarJS",
+    await page.title(),
+  );
+  check(
+    "meta description updated",
+    (await page.getAttribute('meta[name="description"]', "content")) ===
+      "A month grid for picking a date or a range.",
+  );
+  check(
+    "scrolled to top on navigation",
+    (await page.evaluate(() => window.scrollY)) === 0,
+    `scrollY=${await page.evaluate(() => window.scrollY)}`,
+  );
+
+  // 3. URL search state (Standard Schema) drives AshlarUI controls
+  await page.click('[aria-label="Mobile"]');
+  await page.waitForSelector('[data-device="mobile"]');
+  check(
+    "search param written to URL",
+    page.url().endsWith("/docs/calendar?device=mobile"),
+    page.url(),
+  );
+
+  // 4. MDX route: frontmatter head, Shiki, live component, layout lifecycle
+  await page.click('aside a[href="/guide"]');
+  await page.waitForFunction(() => document.querySelector("h1")?.textContent?.includes("MDX"));
+  check(
+    "docs layout unmounted on /guide",
+    (await page.locator('[data-testid="docs-layout-pin"]').count()) === 0,
+  );
+  check(
+    "root state survives MDX route",
+    (await text(page, '[data-testid="layout-counter"]')).includes("1"),
+  );
+  check("MDX frontmatter title", (await page.title()) === "Native MDX route", await page.title());
+  check("Shiki block uses class (not className)", (await page.locator("pre.shiki").count()) === 1);
+  const counter = page.locator("button", { hasText: "Count:" });
+  await counter.click();
+  check("component inside MDX interactive", (await counter.textContent())?.includes("1"));
+  await page.click('aside a[href="/docs/button"]');
+  await page.waitForSelector('[data-testid="docs-layout-pin"]');
+  check(
+    "docs layout reset after leaving",
+    (await text(page, '[data-testid="docs-layout-pin"]')).includes("0"),
+  );
+  check("no page errors (client nav)", errors.length === 0, errors.join(" | ").slice(0, 300));
+
+  // 5. Direct loads
+  const p2 = await browser.newPage();
+  const p2errors = [];
+  p2.on("pageerror", (e) => p2errors.push(String(e)));
+  await p2.goto(`${base}/docs/calendar?device=mobile`);
+  await p2.waitForSelector('[data-device="mobile"]', { timeout: 5000 }).catch(() => {});
+  check(
+    "SSG page + query string: state restored after hydration",
+    (await p2.locator('[data-device="mobile"]').count()) === 1,
+  );
+  check("query string kept in address bar", p2.url().endsWith("?device=mobile"), p2.url());
+  await p2.click('[aria-label="Tablet"]');
+  await p2.waitForSelector('[data-device="tablet"]', { timeout: 5000 }).catch(() => {});
+  check(
+    "hydrated page: changing search updates UI",
+    (await p2.locator('[data-device="tablet"]').count()) === 1,
+  );
+  check(
+    "hydration end marked on <html>",
+    await p2.evaluate(() => document.documentElement.hasAttribute("data-ashlar-hydrated")),
+  );
+  const r404 = await p2.goto(`${base}/nope`);
+  check("unknown route -> 404 status", r404.status() === 404, `status=${r404.status()}`);
+  const rDyn = await p2.goto(`${base}/docs/menu`);
+  check(
+    "non-prerendered param -> SSR 200",
+    rDyn.status() === 200 &&
+      rDyn.headers()["x-served"] === "ssr" &&
+      (await text(p2, "h1")) === "menu",
+  );
+  check("no page errors (direct loads)", p2errors.length === 0, p2errors.join(" | ").slice(0, 300));
+
+  // 6. Prerendered endpoints
+  const md = await fetch(`${base}/docs/button.md`);
+  check(
+    "docs/*.md endpoint prerendered",
+    md.headers.get("x-served") === "static" && (await md.text()).startsWith("# Button"),
+  );
+  const llms = await fetch(`${base}/llms.txt`);
+  check(
+    "llms.txt prerendered",
+    llms.headers.get("x-served") === "static" && (await llms.text()).includes("/docs/button.md"),
+  );
+} finally {
+  await browser.close();
+  server.close();
+}
+
+for (const r of results)
+  console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.detail ? `  (${r.detail})` : ""}`);
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);
