@@ -1,0 +1,51 @@
+/* Generated from @ashlar-ui/tokens by scripts/sync-dev-theme.mjs. */
+
+:root,
+[data-aurora] {
+  color-scheme: dark;
+  --background: oklch(14.5% 0 0);
+  --foreground: oklch(98.5% 0 0);
+  --muted-foreground: oklch(70% 0 0);
+  --primary: oklch(98.5% 0 0);
+  --primary-foreground: oklch(10% 0 0);
+  --shell: oklch(18% 0 0);
+  --code: oklch(18.5% 0 0);
+  --border: oklch(98.5% 0 0 / 0.055);
+  --fill-hover: oklch(98.5% 0 0 / 0.06);
+  --fill-active: oklch(98.5% 0 0 / 0.1);
+  --fill-strong: oklch(98.5% 0 0 / 0.16);
+  --success: oklch(69.6% 0.1518 162.48);
+  --success-subtle: oklch(69.6% 0.1518 162.48 / 0.16);
+  --success-text: oklch(76.5% 0.165 163.22);
+  --tag-purple-text: oklch(77% 0.112 305);
+  --tag-blue-text: oklch(77% 0.096 245);
+  --tag-orange-text: oklch(77% 0.12 55);
+  --tag-green-text: oklch(77% 0.08 155);
+  --shadow-lg: 0 14px 32px -6px oklch(0% 0 0 / 0.55), 0 4px 12px -4px oklch(0% 0 0 / 0.38);
+  --shadow-xl: 0 24px 56px -12px oklch(0% 0 0 / 0.68), 0 10px 22px -8px oklch(0% 0 0 / 0.45);
+}
+
+:root[data-theme="light"],
+.preview {
+  color-scheme: light;
+  --background: oklch(100% 0 0);
+  --foreground: oklch(10% 0 0);
+  --muted-foreground: oklch(51% 0 0);
+  --primary: oklch(10% 0 0);
+  --primary-foreground: oklch(100% 0 0);
+  --shell: oklch(97.6% 0 0);
+  --code: oklch(98.5% 0 0);
+  --border: oklch(10% 0 0 / 0.05);
+  --fill-hover: oklch(10% 0 0 / 0.04);
+  --fill-active: oklch(10% 0 0 / 0.08);
+  --fill-strong: oklch(10% 0 0 / 0.14);
+  --success: oklch(54.5% 0.1191 162.48);
+  --success-subtle: oklch(54.5% 0.1191 162.48 / 0.1);
+  --success-text: oklch(49% 0.1064 165.61);
+  --tag-purple-text: oklch(48.5% 0.14 305);
+  --tag-blue-text: oklch(48.5% 0.12 245);
+  --tag-orange-text: oklch(46.5% 0.116 55);
+  --tag-green-text: oklch(48.5% 0.1 155);
+  --shadow-lg: 0 10px 30px -6px oklch(0% 0 0 / 0.08), 0 4px 10px -4px oklch(0% 0 0 / 0.04);
+  --shadow-xl: 0 24px 48px -12px oklch(0% 0 0 / 0.12), 0 8px 18px -6px oklch(0% 0 0 / 0.05);
+}
