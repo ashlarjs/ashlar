@@ -96,3 +96,50 @@ export function requestLogger(log: (line: string) => void, skip: readonly string
     next();
   };
 }
+
+type RouteSnapshot = { url: string; kind: string; render: string; file: string };
+
+const mode = (render: string) => render.replace(" (default)", "");
+
+/**
+ * Lines for routes added, removed or switched between render modes, from two
+ * scans of the routes folder. Rows are matched by file, so a rename shows as
+ * one route removed and one added.
+ */
+export function routeChanges(
+  before: readonly RouteSnapshot[],
+  after: readonly RouteSnapshot[],
+  at = new Date(),
+): string[] {
+  const key = (r: RouteSnapshot) => `${r.file}\0${r.url}`;
+  const old = new Map(before.map((r) => [key(r), r]));
+  const now = new Map(after.map((r) => [key(r), r]));
+  const width = Math.min(
+    PATH_WIDTH,
+    Math.max(8, ...after.map((r) => r.url.length), ...before.map((r) => r.url.length)),
+  );
+  const line = (mark: string, r: RouteSnapshot, detail: string) =>
+    `  ${c.dim(clock(at))}  ${mark} ${padEnd(fit(r.url), width + 2)}${padEnd(r.kind, 10)}${detail}`;
+
+  const lines: string[] = [];
+  for (const [k, r] of now) {
+    const prev = old.get(k);
+    if (!prev) {
+      const render = mode(r.render);
+      lines.push(line(c.green("+"), r, `${render ? `${padEnd(render, 13)}` : ""}${c.dim(r.file)}`));
+      if (
+        r.url === "/" &&
+        r.kind === "page" &&
+        !before.some((b) => b.url === "/" && b.kind === "page")
+      )
+        lines.push(
+          `  ${" ".repeat(10)}${c.dim("  This page now replaces the welcome page at /.")}`,
+        );
+    } else if (mode(prev.render) !== mode(r.render) && r.render) {
+      lines.push(line(c.cyan("~"), r, `${mode(prev.render)} ${c.dim("→")} ${mode(r.render)}`));
+    }
+  }
+  for (const [k, r] of old)
+    if (!now.has(k)) lines.push(line(c.dim("−"), r, `${" ".repeat(13)}${c.dim(r.file)}`));
+  return lines;
+}

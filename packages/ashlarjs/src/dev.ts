@@ -15,7 +15,7 @@ import {
   type RouteKind,
   type RouteRow,
 } from "./dev-pages.ts";
-import { requestLogger } from "./dev-log.ts";
+import { requestLogger, routeChanges } from "./dev-log.ts";
 import { ashlarVersion, c, header, PACKAGE_ROOT, sym, versionOf } from "./term.ts";
 
 export type { DevPluginOptions } from "./dev-pages.ts";
@@ -128,6 +128,41 @@ function printBanner(server: ViteDevServer, rows: RouteRow[], options: DevPlugin
   return true;
 }
 
+/**
+ * Announce routes as their files come and go, and render-mode switches on save.
+ * Events settle for 120ms (a rename is an unlink plus an add), then the routes
+ * folder is rescanned and compared with the previous scan.
+ */
+function watchRoutes(server: ViteDevServer, options: DevPluginOptions) {
+  const root = server.config.root;
+  const dir = path.resolve(root, options.routesDir) + path.sep;
+  let previous: RouteRow[] | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let scanning: Promise<void> = Promise.resolve();
+
+  const rescan = () => {
+    scanning = scanning.then(async () => {
+      const rows = await scanRoutes(root, options).catch(() => null);
+      if (!rows) return;
+      if (previous) {
+        const lines = routeChanges(previous, rows);
+        if (lines.length) server.config.logger.info(lines.join("\n"));
+      }
+      previous = rows;
+    });
+  };
+  rescan();
+
+  const onEvent = (file: string) => {
+    if (!file.startsWith(dir)) return;
+    clearTimeout(timer);
+    timer = setTimeout(rescan, 120);
+  };
+  server.watcher.on("add", onEvent);
+  server.watcher.on("unlink", onEvent);
+  server.watcher.on("change", onEvent);
+}
+
 // ---------------------------------------------------------------------------
 
 /** Dev-only: startup banner, welcome page at `/` while no route serves it, and `/__ashlar`. */
@@ -190,6 +225,8 @@ export function devPlugin(options: DevPluginOptions): Plugin {
         }
         next();
       });
+
+      watchRoutes(server, options);
 
       const printUrls = server.printUrls.bind(server);
       server.printUrls = () => {
