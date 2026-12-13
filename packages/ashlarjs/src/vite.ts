@@ -31,7 +31,14 @@ export type AshlarViteOptions = {
   /** Extra `filesystem-routing` options (route dir, extensions, ...). */
   routes?: FileRoutesOptions;
   /** Extra MDX remark/rehype plugins, appended after AshlarJS's. */
-  mdx?: Pick<MdxOptions, "remarkPlugins" | "rehypePlugins">;
+  mdx?: Pick<MdxOptions, "remarkPlugins" | "rehypePlugins"> & {
+    /**
+     * A module whose `components` (or default) export adds to, or replaces,
+     * the components every `.mdx` page renders with: `h2`, `pre`, or names
+     * pages use without importing (`<Callout>`). E.g. `"quartzdocs/mdx"`.
+     */
+    components?: string;
+  };
   /**
    * Locale-prefixed URLs: the default locale has no prefix (`/docs/x`), others
    * do (`/ja/docs/x`). Spread `localeRouting()` from `ashlarjs/i18n` into
@@ -76,6 +83,7 @@ async function cloudflarePlugin(): Promise<Plugin[]> {
 }
 
 const CONFIG_ID = "virtual:ashlarjs/config";
+const MDX_COMPONENTS_ID = "virtual:ashlarjs/mdx-components";
 
 const GENERATED_DIR = ".ashlar";
 
@@ -155,13 +163,23 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     redirects: normalizeRedirects(options.redirects, options.i18n ?? null),
   };
 
+  const mdxComponents = options.mdx?.components;
   const configPlugin: Plugin = {
     name: "ashlarjs:config",
     resolveId(id) {
-      if (id === CONFIG_ID) return "\0" + CONFIG_ID;
+      if (id === CONFIG_ID || id === MDX_COMPONENTS_ID) return "\0" + id;
     },
     load(id) {
       if (id === "\0" + CONFIG_ID) return `export default ${JSON.stringify(runtimeConfig)};`;
+      if (id === "\0" + MDX_COMPONENTS_ID)
+        return [
+          'import { useMDXComponents as base } from "ashlarjs/mdx-components";',
+          `import * as extra from ${JSON.stringify(mdxComponents)};`,
+          "const components = { ...base(), ...(extra.components ?? extra.default ?? {}) };",
+          "export function useMDXComponents() {",
+          "  return components;",
+          "}",
+        ].join("\n");
     },
   };
 
@@ -188,7 +206,7 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     ...(mdx({
       jsx: true,
       jsxImportSource: "@solidjs/web",
-      providerImportSource: "ashlarjs/mdx-components",
+      providerImportSource: mdxComponents ? MDX_COMPONENTS_ID : "ashlarjs/mdx-components",
       // Solid wants HTML attribute names (`class`, `tabindex`) and CSS style keys.
       elementAttributeNameCase: "html",
       stylePropertyNameCase: "css",

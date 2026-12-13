@@ -1,20 +1,12 @@
 import { createHighlighter, type Highlighter } from "shiki";
 import { parse as parseYaml } from "yaml";
+import { createSlugger } from "./slug.ts";
 
 export type TocHeading = {
   depth: number;
   id: string;
   text: string;
 };
-
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
-}
 
 function textOf(node: any): string {
   if (!node) return "";
@@ -30,15 +22,12 @@ function textOf(node: any): string {
 export function remarkAshlarToc() {
   return (tree: any) => {
     const toc: TocHeading[] = [];
-    const seen = new Map<string, number>();
+    const slug = createSlugger();
 
     const walk = (node: any) => {
       if (node.type === "heading" && node.depth >= 2 && node.depth <= 4) {
         const text = textOf(node).trim();
-        let id = slugify(text) || "section";
-        const count = seen.get(id) ?? 0;
-        seen.set(id, count + 1);
-        if (count > 0) id = `${id}-${count}`;
+        const id = slug(text);
 
         node.data ??= {};
         node.data.hProperties ??= {};

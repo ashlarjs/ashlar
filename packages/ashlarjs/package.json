@@ -22,7 +22,8 @@
     "./route": "./src/route.ts",
     "./mdx-head": "./src/mdx-head.tsx",
     "./styles/shiki.css": "./styles/shiki.css",
-    "./i18n": "./src/i18n.tsx"
+    "./i18n": "./src/i18n.tsx",
+    "./content": "./src/content.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
