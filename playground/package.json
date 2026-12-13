@@ -7,13 +7,16 @@
     "dev": "vp dev",
     "build": "ashlar build",
     "build:cf": "ASHLAR_DEPLOY=cloudflare ashlar build",
+    "build:static": "ASHLAR_DEPLOY=static ashlar build",
     "preview": "vp preview",
     "preview:cf": "ASHLAR_DEPLOY=cloudflare vp preview",
     "check": "vp check",
     "typecheck": "tsc --noEmit -p .",
     "e2e": "node scripts/e2e.mjs",
     "e2e:cf": "ASHLAR_DEPLOY=cloudflare node scripts/e2e.mjs",
-    "deploy:cf:dry": "pnpm build:cf && cf deploy --prebuilt --dry-run"
+    "e2e:static": "ASHLAR_DEPLOY=static node scripts/e2e.mjs",
+    "deploy:cf:dry": "pnpm build:cf && cf deploy --prebuilt --dry-run",
+    "deploy:static:dry": "pnpm build:static && ASHLAR_DEPLOY=static cf deploy dist/client --dry-run"
   },
   "dependencies": {
     "@kobalte/core": "^2.1.0",

@@ -10,6 +10,11 @@ export default defineConfig({
     ashlar({
       i18n: { locales: ["en", "zh-hant", "ja"], defaultLocale: "en" },
       siteUrl: "https://ashlarjs.dev",
+      redirects: {
+        "/docs/btn": "/docs/button",
+        "/components/:slug": "/docs/:slug",
+        "/old-guide": { to: "/guide", status: 302 },
+      },
     }),
     tailwindcss(),
   ],

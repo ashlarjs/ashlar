@@ -2,7 +2,9 @@
 // By default this starts a static-first Node server (like Cloudflare assets + a
 // Worker): built files win, everything else goes to start mode's SSR handler.
 // E2E_BASE_URL points it at a server you already run instead, e.g. the workerd
-// preview (`pnpm preview:cf`). ASHLAR_DEPLOY=cloudflare reads the Cloudflare build.
+// preview (`pnpm preview:cf`). ASHLAR_DEPLOY=cloudflare reads the Cloudflare build;
+// ASHLAR_DEPLOY=static serves files only, like a generic static host: nearest
+// 404.html for misses, and `_redirects` is not read (meta-refresh pages are).
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -10,7 +12,9 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = path.resolve(import.meta.dirname, "..");
-const cloudflare = process.env.ASHLAR_DEPLOY === "cloudflare";
+const target = process.env.ASHLAR_DEPLOY ?? "node";
+const cloudflare = target === "cloudflare";
+const staticHost = target === "static";
 const worker = path.join(root, ".cloudflare/output/v1/workers/default");
 const client = cloudflare ? path.join(worker, "assets") : path.join(root, "dist/client");
 const serverEntry = cloudflare
@@ -27,7 +31,7 @@ const types = {
 };
 
 async function startLocalServer() {
-  const { handleRequest } = await import(pathToFileURL(serverEntry).href);
+  const { handleRequest } = staticHost ? {} : await import(pathToFileURL(serverEntry).href);
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     const candidates = [
@@ -37,6 +41,19 @@ async function startLocalServer() {
     const file = candidates.find(
       (f) => f.startsWith(client) && fs.existsSync(f) && fs.statSync(f).isFile(),
     );
+    if (!file && staticHost) {
+      // Nearest 404.html walking up the path, as Cloudflare/Netlify/GitHub Pages do.
+      const segs = url.pathname.split("/").filter(Boolean);
+      for (let i = segs.length; i >= 0; i--) {
+        const notFound = path.join(client, ...segs.slice(0, i), "404.html");
+        if (fs.existsSync(notFound)) {
+          res.writeHead(404, { "content-type": types[".html"], "x-served": "static" });
+          return res.end(fs.readFileSync(notFound));
+        }
+      }
+      res.writeHead(404);
+      return res.end();
+    }
     if (file) {
       res.writeHead(200, {
         "content-type": types[path.extname(file)] ?? "application/octet-stream",
@@ -190,13 +207,24 @@ try {
   );
   const r404 = await p2.goto(`${base}/nope`);
   check("unknown route -> 404 status", r404.status() === 404, `status=${r404.status()}`);
-  const rDyn = await p2.goto(`${base}/docs/menu`);
+  await p2.waitForFunction(() => document.documentElement.hasAttribute("data-ashlar-hydrated"));
   check(
-    "non-prerendered param -> SSR 200",
-    rDyn.status() === 200 &&
-      !(await servedStatic(rDyn.url(), rDyn.headers(), () => rDyn.text())) &&
-      (await text(p2, "h1")) === "menu",
+    "404 page names the requested path",
+    (await p2.textContent("body"))?.includes("/nope"),
+    staticHost ? "static 404.html, hydrated at the real URL" : "",
   );
+  const rDyn = await p2.goto(`${base}/docs/menu`);
+  if (staticHost) {
+    // Not prerendered: a static host answers 404 (the 404.html shell).
+    check("non-prerendered param -> 404 on a static host", rDyn.status() === 404);
+  } else {
+    check(
+      "non-prerendered param -> SSR 200",
+      rDyn.status() === 200 &&
+        !(await servedStatic(rDyn.url(), rDyn.headers(), () => rDyn.text())) &&
+        (await text(p2, "h1")) === "menu",
+    );
+  }
   check("no page errors (direct loads)", p2errors.length === 0, p2errors.join(" | ").slice(0, 300));
 
   // 7. i18n: locale-prefixed SSG pages, switcher, hreflang, client nav within a locale
@@ -262,6 +290,40 @@ try {
     "llms.txt prerendered",
     (await servedStatic(llms.url, llms.headers)) && (await llms.text()).includes("/docs/button.md"),
   );
+
+  // 8. Redirects: configured rules (expanded per locale) and a page-level redirect
+  if (staticHost) {
+    const rules = fs.readFileSync(path.join(client, "_redirects"), "utf8");
+    check(
+      "redirects: _redirects written (static before dynamic)",
+      rules.includes("/docs/btn /docs/button 301") &&
+        rules.includes("/ja/components/:slug /ja/docs/:slug 301") &&
+        rules.includes("/start /guide 302") &&
+        rules.indexOf("/start ") < rules.indexOf("/components/:slug"),
+    );
+    const p4 = await browser.newPage();
+    await p4.goto(`${base}/docs/btn?device=mobile`);
+    await p4.waitForURL(/\/docs\/button\?device=mobile$/);
+    check("redirects: meta-refresh page keeps the query", true, p4.url());
+    await p4.goto(`${base}/ja/docs/btn`);
+    await p4.waitForURL(/\/ja\/docs\/button$/);
+    check("redirects: localized meta-refresh page", true, p4.url());
+    await p4.goto(`${base}/start`);
+    await p4.waitForURL(/\/guide$/);
+    check("redirects: page-level redirect as a static page", true, p4.url());
+    await p4.close();
+  } else {
+    const hop = async (url) => {
+      const r = await fetch(`${base}${url}`, { redirect: "manual" });
+      return `${r.status} ${new URL(r.headers.get("location") ?? "", base).pathname}${new URL(r.headers.get("location") ?? "", base).search}`;
+    };
+    check("redirects: /docs/btn -> 301", (await hop("/docs/btn")) === "301 /docs/button");
+    check("redirects: per locale", (await hop("/ja/docs/btn")) === "301 /ja/docs/button");
+    const dyn = await hop("/components/card?x=1");
+    check("redirects: params + query kept", dyn === "301 /docs/card?x=1", dyn);
+    check("redirects: status from config", (await hop("/old-guide")) === "302 /guide");
+    check("redirects: page-level redirect (guard query)", (await hop("/start")) === "302 /guide");
+  }
 } finally {
   await browser.close();
   server?.close();

@@ -15,6 +15,7 @@
     "./vite": "./src/vite.ts",
     "./prerender": "./src/prerender.ts",
     "./endpoints": "./src/endpoints.ts",
+    "./redirects": "./src/redirects.ts",
     "./client-setup": "./src/client-setup.ts",
     "./mdx-components": "./src/mdx-components.tsx",
     "./route": "./src/route.ts",

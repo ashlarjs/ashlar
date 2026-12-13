@@ -5,11 +5,21 @@ import { createBuilder, createServer, type InlineConfig } from "vite-plus";
 import { localizePath, type I18nConfig } from "./i18n-core.ts";
 import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
 import { SCAN_ENV, type DeployTarget } from "./deploy.ts";
+import {
+  isDynamicRedirect,
+  redirectPage,
+  redirectsFile,
+  type Redirect,
+  type RedirectStatus,
+} from "./redirects.ts";
 
 export type PrerenderOptions = {
   /** Project root. Default: `process.cwd()`. */
   root?: string;
-  /** Mode for `.tsx` pages without `ssg()`/`ssr()`. Default: `"ssr"` (not prerendered). `.mdx` pages default to `"ssg"`. */
+  /**
+   * Mode for `.tsx` pages without `ssg()`/`ssr()`. Default: `"ssr"` (not
+   * prerendered), or `"ssg"` for `deploy: "static"`. `.mdx` pages default to `"ssg"`.
+   */
   defaultMode?: RenderMode;
   /** Extra Vite config for the build. */
   vite?: InlineConfig;
@@ -21,8 +31,17 @@ export type PrerenderResult = {
   pages: string[];
   endpoints: string[];
   dynamic: string[];
+  /** Configured redirects plus those pages threw while prerendering. */
+  redirects: Redirect[];
   warnings: string[];
 };
+
+/** Rendered for the static 404 page; no route should ever match it. */
+const NOT_FOUND_PROBE = "/__ashlar_404__";
+
+/** Cloudflare's `_redirects` limits. */
+const MAX_STATIC_REDIRECTS = 2000;
+const MAX_DYNAMIC_REDIRECTS = 100;
 
 type ManifestRef = {
   src?: string;
@@ -146,6 +165,8 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   const pages = new Set<string>();
   let i18n: I18nConfig | null = null;
   let deploy: DeployTarget = "node";
+  let configRedirects: Redirect[] = [];
+  let hasCatchAll = false;
   const endpoints = new Map<string, string>(); // url -> pattern
   const dynamic: string[] = [];
   const warnings: string[] = [];
@@ -153,11 +174,13 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   try {
     const config = (
       (await vite.ssrLoadModule("virtual:ashlarjs/config")) as {
-        default: { i18n: I18nConfig | null; deploy: DeployTarget };
+        default: { i18n: I18nConfig | null; deploy: DeployTarget; redirects: Redirect[] };
       }
     ).default;
     i18n = config.i18n;
     deploy = config.deploy;
+    configRedirects = config.redirects;
+    const defaultMode = options.defaultMode ?? (deploy === "static" ? "ssg" : "ssr");
     const manifest = (await vite.ssrLoadModule("virtual:file-routes")) as {
       default: ManifestEntry[];
     };
@@ -165,14 +188,18 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
 
     for (const entry of entries) {
       const pattern = urlPattern(entry.path);
-      if (pattern.includes("*") && !entry.$GET) continue; // catch-all pages (404) are never prerendered
+      if (pattern.includes("*") && !entry.$GET) {
+        // Catch-all pages are never prerendered at their own URL; static builds render 404.html.
+        if (entry.page) hasCatchAll = true;
+        continue;
+      }
 
       if (entry.page) {
         if (isLayout(entry, entries)) continue;
         const routeMod = entry.$$route?.require?.() ?? {};
         const info = readAshlarInfo((routeMod.route as { info?: never } | undefined)?.info);
         const isMdx = sourceFile(entry.$component)?.endsWith(".mdx") ?? false;
-        const mode = info?.mode ?? (isMdx ? "ssg" : (options.defaultMode ?? "ssr"));
+        const mode = info?.mode ?? (isMdx ? "ssg" : defaultMode);
         if (mode !== "ssg") {
           dynamic.push(pattern);
           continue;
@@ -204,7 +231,13 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
           prerender?: boolean;
           staticPaths?: () => StaticParams[] | Promise<StaticParams[]>;
         };
-        if (!mod.prerender && !mod.staticPaths) continue;
+        if (!mod.prerender && !mod.staticPaths) {
+          if (deploy === "static")
+            warnings.push(
+              `endpoint ${pattern} is not prerendered — it will not exist on a static host.`,
+            );
+          continue;
+        }
         if (!isDynamic(pattern)) {
           endpoints.set(pattern, pattern);
         } else if (mod.staticPaths) {
@@ -241,20 +274,42 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     ? [...pages].flatMap((url) => i18n!.locales.map((locale) => localizePath(url, locale, i18n)))
     : [...pages];
 
-  const writtenPages: string[] = [];
-  for (const url of [...new Set(allPages)].sort()) {
+  const renderHtml = async (url: string, target: string, okStatus: number) => {
     const res = await handleRequest(new Request(origin + url), { renderMode: "async" });
-    if (res.status !== 200) {
-      warnings.push(`${url} rendered with status ${res.status} — skipped.`);
-      continue;
+    const location = res.headers.get("location");
+    if (res.status >= 300 && res.status < 400 && location) {
+      const to = location.startsWith(origin) ? location.slice(origin.length) || "/" : location;
+      return { redirect: { from: url, to, status: res.status as RedirectStatus } };
     }
+    if (res.status !== okStatus) return { status: res.status };
     // Mark the build-time URL so the client hydrates against it (ashlarjs/client-setup).
     const marker = `<meta name="ashlar-ssg" content="${url.replace(/"/g, "&quot;")}">`;
     const html = (await res.text()).replace("<head>", () => `<head>${marker}`);
-    const target = htmlTarget(clientDir, url);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, html, "utf8");
-    writtenPages.push(url);
+    return {};
+  };
+
+  const writtenPages: string[] = [];
+  const pageRedirects: Redirect[] = [];
+  for (const url of [...new Set(allPages)].sort()) {
+    const out = await renderHtml(url, htmlTarget(clientDir, url), 200);
+    if (out.redirect) pageRedirects.push(out.redirect);
+    else if (out.status) warnings.push(`${url} rendered with status ${out.status} — skipped.`);
+    else writtenPages.push(url);
+  }
+
+  // Static hosts serve the nearest 404.html (Cloudflare, Netlify, GitHub Pages); one per locale.
+  if (deploy === "static" && hasCatchAll) {
+    const locales = i18n ? i18n.locales : [null];
+    for (const locale of locales) {
+      const url = locale && i18n ? localizePath(NOT_FOUND_PROBE, locale, i18n) : NOT_FOUND_PROBE;
+      const dir = url.slice(0, -NOT_FOUND_PROBE.length);
+      const out = await renderHtml(url, path.join(clientDir, dir, "404.html"), 404);
+      if (out.status || out.redirect)
+        warnings.push(`404 page for ${dir || "/"} did not render a 404.`);
+      else writtenPages.push(`${dir}/404.html`);
+    }
   }
 
   const writtenEndpoints: string[] = [];
@@ -270,6 +325,45 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     writtenEndpoints.push(url);
   }
 
+  // Redirects: `_redirects` for hosts that read it (Cloudflare assets, Netlify),
+  // and for static builds a meta-refresh page at every fixed source path.
+  const redirects = [...configRedirects, ...pageRedirects].sort(
+    (a, b) => Number(isDynamicRedirect(a.from)) - Number(isDynamicRedirect(b.from)),
+  );
+  if (deploy !== "node" && redirects.length > 0) {
+    const staticCount = redirects.filter((r) => !isDynamicRedirect(r.from)).length;
+    if (
+      staticCount > MAX_STATIC_REDIRECTS ||
+      redirects.length - staticCount > MAX_DYNAMIC_REDIRECTS
+    )
+      warnings.push(
+        `_redirects has ${staticCount} static and ${redirects.length - staticCount} dynamic rules; Cloudflare allows ${MAX_STATIC_REDIRECTS} and ${MAX_DYNAMIC_REDIRECTS}.`,
+      );
+    const file = path.join(clientDir, "_redirects");
+    // A `_redirects` from `public/` keeps priority: its rules stay on top.
+    const own = fs.existsSync(file) ? fs.readFileSync(file, "utf8").trimEnd() + "\n\n" : "";
+    fs.writeFileSync(file, own + redirectsFile(redirects), "utf8");
+  }
+  if (deploy === "static") {
+    const pageSet = new Set(writtenPages);
+    for (const r of redirects) {
+      if (isDynamicRedirect(r.from)) continue;
+      if (pageSet.has(r.from)) {
+        warnings.push(
+          `redirect source ${r.from} is also a prerendered page — the page wins on hosts without _redirects.`,
+        );
+        continue;
+      }
+      const target = htmlTarget(clientDir, r.from.length > 1 ? r.from.replace(/\/$/, "") : r.from);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, redirectPage(r.to), "utf8");
+    }
+    for (const u of dynamic)
+      warnings.push(
+        `${u} is ssr() — a static host cannot serve it (only client navigation reaches it).`,
+      );
+  }
+
   const ms = Math.round(performance.now() - t0);
   console.log(
     `\n✓ ashlar: ${writtenPages.length} pages + ${writtenEndpoints.length} endpoints prerendered in ${ms}ms`,
@@ -277,7 +371,9 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   for (const u of writtenPages) console.log(`  • [ssg]  ${u}`);
   for (const u of writtenEndpoints) console.log(`  • [file] ${u}`);
   for (const u of dynamic) console.log(`  • [ssr]  ${u}`);
+  for (const r of redirects) console.log(`  • [${r.status}]  ${r.from} -> ${r.to}`);
+  if (deploy === "static") console.log(`\n  static site: ${path.relative(root, clientDir)}`);
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
 
-  return { pages: writtenPages, endpoints: writtenEndpoints, dynamic, warnings };
+  return { pages: writtenPages, endpoints: writtenEndpoints, dynamic, redirects, warnings };
 }

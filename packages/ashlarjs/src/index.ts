@@ -20,3 +20,5 @@ export {
   useLocalePath,
   type I18nConfig,
 } from "./i18n.tsx";
+export type { DeployTarget } from "./deploy.ts";
+export type { Redirect, RedirectsConfig, RedirectStatus } from "./redirects.ts";
