@@ -33,3 +33,6 @@ minimumReleaseAgeExclude:
   - "@rollup/rollup-win32-x64-gnu@4.71.0"
   - "@rollup/rollup-win32-x64-msvc@4.71.0"
   - rollup@4.71.0
+
+allowBuilds:
+  workerd: true # Cloudflare runtime binary for local dev and builds

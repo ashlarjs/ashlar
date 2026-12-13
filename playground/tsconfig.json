@@ -16,5 +16,5 @@
     },
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "file-routes.d.ts", "vite.config.ts"]
+  "include": ["src", "file-routes.d.ts", "vite.config.ts", "cloudflare.config.ts"]
 }

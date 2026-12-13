@@ -6,6 +6,8 @@ import { fileRoutes } from "filesystem-routing/vite";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import type { Plugin, PluginOption } from "vite-plus";
+import { resolveDeployTarget, SCAN_ENV, type DeployTarget } from "./deploy.ts";
+export type { DeployTarget } from "./deploy.ts";
 import { validateI18n, type I18nConfig } from "./i18n-core.ts";
 import { rehypeAshlarShiki, remarkAshlarHead, remarkAshlarToc } from "./mdx.ts";
 
@@ -36,7 +38,29 @@ export type AshlarViteOptions = {
   i18n?: I18nConfig;
   /** Canonical origin, e.g. `https://ashlarui.com` (hreflang, sitemap helpers). */
   siteUrl?: string;
+  /**
+   * Deploy target. `"node"` (default) builds `dist/server/server.js` for any
+   * fetch-shaped host. `"cloudflare"` hands the SSR environment to
+   * `@cloudflare/vite-plugin` (install it; the Worker is configured in
+   * `cloudflare.config.ts` with `entrypoint: "virtual:solid-ssr-handler"`), so
+   * `vp dev` runs pages in workerd and `ashlar build` emits a deployable Worker.
+   * The `ASHLAR_DEPLOY` environment variable overrides it.
+   */
+  deploy?: DeployTarget;
 };
+
+async function cloudflarePlugin(): Promise<Plugin[]> {
+  let mod: { cloudflare: (options?: { viteEnvironment?: { name: string } }) => Plugin[] };
+  try {
+    mod = await import("@cloudflare/vite-plugin");
+  } catch {
+    throw new Error(
+      '[ashlar] deploy: "cloudflare" needs @cloudflare/vite-plugin — `pnpm add -D @cloudflare/vite-plugin cf`.',
+    );
+  }
+  // The Worker *is* Solid's ssr environment: Solid supplies the entry, Cloudflare the runtime and build.
+  return mod.cloudflare({ viteEnvironment: { name: "ssr" } });
+}
 
 const CONFIG_ID = "virtual:ashlarjs/config";
 
@@ -104,7 +128,8 @@ function writeGeneratedEntries(root: string, start: StartOptions | undefined) {
 export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
   const generated = writeGeneratedEntries(process.cwd(), options.start);
   if (options.i18n) validateI18n(options.i18n);
-  const runtimeConfig = { i18n: options.i18n ?? null, siteUrl: options.siteUrl ?? null };
+  const deploy = resolveDeployTarget(options.deploy);
+  const runtimeConfig = { i18n: options.i18n ?? null, siteUrl: options.siteUrl ?? null, deploy };
 
   const configPlugin: Plugin = {
     name: "ashlarjs:config",
@@ -160,5 +185,8 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     extensions: options.routes?.extensions ?? ["tsx", "ts", "mdx"],
   });
 
-  return [entriesPlugin, configPlugin, mdxPlugin, solidPlugin, routesPlugin];
+  const hostPlugins: PluginOption[] =
+    deploy === "cloudflare" && process.env[SCAN_ENV] !== "1" ? [cloudflarePlugin()] : [];
+
+  return [entriesPlugin, configPlugin, mdxPlugin, solidPlugin, routesPlugin, ...hostPlugins];
 }

@@ -1,6 +1,8 @@
 // Browser checks against the `ashlar build` output.
-// Static-first server (like Cloudflare assets + a Worker): files in dist/client
-// win, everything else goes to start mode's SSR handler.
+// By default this starts a static-first Node server (like Cloudflare assets + a
+// Worker): built files win, everything else goes to start mode's SSR handler.
+// E2E_BASE_URL points it at a server you already run instead, e.g. the workerd
+// preview (`pnpm preview:cf`). ASHLAR_DEPLOY=cloudflare reads the Cloudflare build.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -8,10 +10,13 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = path.resolve(import.meta.dirname, "..");
-const client = path.join(root, "dist/client");
-const { handleRequest } = await import(
-  pathToFileURL(path.join(root, "dist/server/server.js")).href
-);
+const cloudflare = process.env.ASHLAR_DEPLOY === "cloudflare";
+const worker = path.join(root, ".cloudflare/output/v1/workers/default");
+const client = cloudflare ? path.join(worker, "assets") : path.join(root, "dist/client");
+const serverEntry = cloudflare
+  ? path.join(worker, "bundle/server.js")
+  : path.join(root, "dist/server/server.js");
+const external = process.env.E2E_BASE_URL?.replace(/\/$/, "");
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -21,28 +26,47 @@ const types = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://localhost");
-  const candidates = [
-    path.join(client, decodeURIComponent(url.pathname)),
-    path.join(client, decodeURIComponent(url.pathname), "index.html"),
-  ];
-  const file = candidates.find(
-    (f) => f.startsWith(client) && fs.existsSync(f) && fs.statSync(f).isFile(),
-  );
-  if (file) {
-    res.writeHead(200, {
-      "content-type": types[path.extname(file)] ?? "application/octet-stream",
-      "x-served": "static",
-    });
-    return res.end(fs.readFileSync(file));
-  }
-  const r = await handleRequest(new Request(url, { method: req.method, headers: req.headers }));
-  res.writeHead(r.status, { ...Object.fromEntries(r.headers), "x-served": "ssr" });
-  res.end(Buffer.from(await r.arrayBuffer()));
-});
-await new Promise((r) => server.listen(4402, r));
-const base = "http://localhost:4402";
+async function startLocalServer() {
+  const { handleRequest } = await import(pathToFileURL(serverEntry).href);
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    const candidates = [
+      path.join(client, decodeURIComponent(url.pathname)),
+      path.join(client, decodeURIComponent(url.pathname), "index.html"),
+    ];
+    const file = candidates.find(
+      (f) => f.startsWith(client) && fs.existsSync(f) && fs.statSync(f).isFile(),
+    );
+    if (file) {
+      res.writeHead(200, {
+        "content-type": types[path.extname(file)] ?? "application/octet-stream",
+        "x-served": "static",
+      });
+      return res.end(fs.readFileSync(file));
+    }
+    const r = await handleRequest(new Request(url, { method: req.method, headers: req.headers }));
+    res.writeHead(r.status, { ...Object.fromEntries(r.headers), "x-served": "ssr" });
+    res.end(Buffer.from(await r.arrayBuffer()));
+  });
+  await new Promise((r) => server.listen(4402, r));
+  return server;
+}
+
+const server = external ? null : await startLocalServer();
+const base = external ?? "http://localhost:4402";
+
+/**
+ * Was this response the prerendered file rather than an SSR render? The local
+ * server says so in `x-served`. Elsewhere, prerendered HTML carries the
+ * `ashlar-ssg` marker, and any other file must exist in the built assets.
+ */
+async function servedStatic(url, headers, body) {
+  const served = headers["x-served"] ?? headers.get?.("x-served");
+  if (served) return served === "static";
+  const type = headers["content-type"] ?? headers.get?.("content-type") ?? "";
+  if (type.includes("text/html")) return (await body()).includes('name="ashlar-ssg"');
+  return fs.existsSync(path.join(client, new URL(url, base).pathname));
+}
 
 const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
@@ -61,7 +85,10 @@ try {
 
   // 1. Prerendered page hydrates without a duplicate tree
   const r1 = await page.goto(`${base}/docs/button`);
-  check("SSG page served as static file", r1.headers()["x-served"] === "static");
+  check(
+    "SSG page served as static file",
+    await servedStatic(r1.url(), r1.headers(), () => r1.text()),
+  );
   await page.click('[data-testid="layout-counter"]');
   await page.waitForFunction(() =>
     document.querySelector('[data-testid="layout-counter"]')?.textContent?.includes("1"),
@@ -167,7 +194,7 @@ try {
   check(
     "non-prerendered param -> SSR 200",
     rDyn.status() === 200 &&
-      rDyn.headers()["x-served"] === "ssr" &&
+      !(await servedStatic(rDyn.url(), rDyn.headers(), () => rDyn.text())) &&
       (await text(p2, "h1")) === "menu",
   );
   check("no page errors (direct loads)", p2errors.length === 0, p2errors.join(" | ").slice(0, 300));
@@ -177,7 +204,10 @@ try {
   const p3errors = [];
   p3.on("pageerror", (e) => p3errors.push(String(e)));
   const rJa = await p3.goto(`${base}/ja/docs/calendar?device=mobile`);
-  check("i18n: /ja page served statically", rJa.headers()["x-served"] === "static");
+  check(
+    "i18n: /ja page served statically",
+    await servedStatic(rJa.url(), rJa.headers(), () => rJa.text()),
+  );
   await p3.waitForFunction(() => document.documentElement.hasAttribute("data-ashlar-hydrated"));
   check("i18n: <html lang=ja>", (await p3.getAttribute("html", "lang")) === "ja");
   check(
@@ -225,16 +255,16 @@ try {
   const md = await fetch(`${base}/docs/button.md`);
   check(
     "docs/*.md endpoint prerendered",
-    md.headers.get("x-served") === "static" && (await md.text()).startsWith("# Button"),
+    (await servedStatic(md.url, md.headers)) && (await md.text()).startsWith("# Button"),
   );
   const llms = await fetch(`${base}/llms.txt`);
   check(
     "llms.txt prerendered",
-    llms.headers.get("x-served") === "static" && (await llms.text()).includes("/docs/button.md"),
+    (await servedStatic(llms.url, llms.headers)) && (await llms.text()).includes("/docs/button.md"),
   );
 } finally {
   await browser.close();
-  server.close();
+  server?.close();
 }
 
 for (const r of results)

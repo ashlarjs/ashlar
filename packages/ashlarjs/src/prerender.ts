@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { createBuilder, createServer, type InlineConfig } from "vite-plus";
 import { localizePath, type I18nConfig } from "./i18n-core.ts";
 import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
+import { SCAN_ENV, type DeployTarget } from "./deploy.ts";
 
 export type PrerenderOptions = {
   /** Project root. Default: `process.cwd()`. */
@@ -85,6 +86,25 @@ function sourceFile(ref: ManifestRef | undefined): string | undefined {
   return ref?.src?.split("?")[0];
 }
 
+/**
+ * Where the build put the client assets and the server bundle. A Cloudflare
+ * build follows the Build Output Specification; its Worker bundle is plain ESM
+ * that Node can import, so SSG renders through the very code that ships.
+ */
+function buildOutput(root: string, deploy: DeployTarget) {
+  if (deploy === "cloudflare") {
+    const worker = path.join(root, ".cloudflare/output/v1/workers/default");
+    return {
+      clientDir: path.join(worker, "assets"),
+      serverEntry: path.join(worker, "bundle/server.js"),
+    };
+  }
+  return {
+    clientDir: path.join(root, "dist/client"),
+    serverEntry: path.join(root, "dist/server/server.js"),
+  };
+}
+
 function htmlTarget(clientDir: string, url: string) {
   return url === "/"
     ? path.join(clientDir, "index.html")
@@ -108,35 +128,36 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     await builder.buildApp();
   }
 
-  const clientDir = path.join(root, "dist/client");
-  const serverEntry = path.join(root, "dist/server/server.js");
-  if (!fs.existsSync(serverEntry)) {
-    throw new Error(
-      `[ashlar] ${path.relative(root, serverEntry)} not found — prerendering needs \`ssr: true\` (the default).`,
-    );
-  }
-
-  // Read the route manifest and route configs through Vite's SSR module loader.
+  // Read the route manifest and route configs through Vite's SSR module loader,
+  // in Node: host plugins (Cloudflare) stay out of this pass.
+  const previousScan = process.env[SCAN_ENV];
+  process.env[SCAN_ENV] = "1";
   const vite = await createServer({
     root,
     logLevel: "error",
     appType: "custom",
     server: { middlewareMode: true, hmr: false, ws: false },
     ...options.vite,
+  }).finally(() => {
+    if (previousScan === undefined) delete process.env[SCAN_ENV];
+    else process.env[SCAN_ENV] = previousScan;
   });
 
   const pages = new Set<string>();
   let i18n: I18nConfig | null = null;
+  let deploy: DeployTarget = "node";
   const endpoints = new Map<string, string>(); // url -> pattern
   const dynamic: string[] = [];
   const warnings: string[] = [];
 
   try {
-    i18n = (
+    const config = (
       (await vite.ssrLoadModule("virtual:ashlarjs/config")) as {
-        default: { i18n: I18nConfig | null };
+        default: { i18n: I18nConfig | null; deploy: DeployTarget };
       }
-    ).default.i18n;
+    ).default;
+    i18n = config.i18n;
+    deploy = config.deploy;
     const manifest = (await vite.ssrLoadModule("virtual:file-routes")) as {
       default: ManifestEntry[];
     };
@@ -198,6 +219,13 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     }
   } finally {
     await vite.close();
+  }
+
+  const { clientDir, serverEntry } = buildOutput(root, deploy);
+  if (!fs.existsSync(serverEntry)) {
+    throw new Error(
+      `[ashlar] ${path.relative(root, serverEntry)} not found — prerendering needs \`ssr: true\` (the default).`,
+    );
   }
 
   const { handleRequest } = (await import(pathToFileURL(serverEntry).href)) as {
