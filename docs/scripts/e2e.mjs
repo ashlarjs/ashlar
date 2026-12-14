@@ -44,6 +44,10 @@ const ctx = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   permissions: ["clipboard-read", "clipboard-write"],
 });
+// Avoid GitHub API 403 rate-limit console errors from GithubStars on shared CI runners.
+await ctx.route("https://api.github.com/**", (route) =>
+  route.fulfill({ status: 200, contentType: "application/json", body: '{"stargazers_count":0}' }),
+);
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
