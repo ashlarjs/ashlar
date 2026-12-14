@@ -30,11 +30,58 @@ writes `dist/client`:
 Upload `dist/client` to any static host. Endpoints that are not prerendered, server functions and
 `ssr()` pages do not exist there; the build warns about each one.
 
+Hosts that read `_redirects` (Cloudflare, Netlify) answer redirects with their status code. Others,
+such as nginx and Caddy, serve the HTML redirect pages instead. A host needs to map `/about` to
+`about/index.html` and answer unknown URLs with `404.html`:
+
+```nginx
+# nginx
+server {
+  listen 80;
+  root /var/www/my-app;
+  location / {
+    try_files $uri $uri/index.html $uri.html =404;
+  }
+  error_page 404 /404.html;
+}
+```
+
+```
+# Caddyfile
+example.com {
+  root * /var/www/my-app
+  try_files {path} {path}/index.html {path}.html
+  file_server
+  handle_errors {
+    rewrite * /404.html
+    file_server
+  }
+}
+```
+
 ## `node` (default)
 
-`ashlar build` writes `dist/client` and `dist/server/server.js`. The server exports a fetch
-handler: it serves prerendered pages, renders the rest on request, answers endpoints and
-redirects, and runs server functions. Run it on any host that speaks the fetch API.
+`ashlar build` writes `dist/client` and `dist/server`. Start the server with:
+
+```sh
+node dist/server/node.js
+```
+
+It listens on `PORT` (default `3000`) and `HOST`. It serves files from `dist/client`, answers
+prerendered pages with the file `ashlar build` wrote, renders the rest on request, and answers
+endpoints, redirects and server functions. It imports the app's production dependencies, so
+deploy `node_modules` (without dev dependencies) next to `dist`.
+
+`create-ashlarjs` adds a `start` script and a `Dockerfile` that builds the app, then runs it with
+production dependencies only:
+
+```sh
+docker build -t my-app .
+docker run -p 3000:3000 my-app
+```
+
+Behind nginx or Caddy, proxy every request to the server. `dist/server/server.js` also exports
+`handleRequest`, a fetch handler, for hosts that call one directly.
 
 ## `cloudflare`
 

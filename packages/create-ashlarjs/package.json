@@ -21,7 +21,8 @@
     "prepack": "pnpm build",
     "typecheck": "tsc --noEmit -p .",
     "smoke": "node scripts/smoke.ts",
-    "smoke:packed": "node scripts/smoke.ts --packed"
+    "smoke:packed": "node scripts/smoke.ts --packed",
+    "smoke:prod": "node scripts/smoke.ts --prod"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0"

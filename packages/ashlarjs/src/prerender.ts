@@ -1,3 +1,4 @@
+import { PRERENDER_ENV } from "./prerendered.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -297,6 +298,8 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     );
   }
 
+  // Render every page; the node server's prerendered-file middleware stays out of the way.
+  process.env[PRERENDER_ENV] = "1";
   const { handleRequest } = (await import(pathToFileURL(serverEntry).href)) as {
     handleRequest: (
       request: Request,

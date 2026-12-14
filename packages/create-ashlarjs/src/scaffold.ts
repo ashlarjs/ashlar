@@ -93,6 +93,7 @@ function packageJson(o: ScaffoldOptions) {
     typecheck: "tsc --noEmit -p .",
   };
   if (cloudflare) scripts.deploy = "ashlar build && cf deploy --prebuilt";
+  if (o.deploy === "node") scripts.start = "node dist/server/node.js";
 
   const pkg: Record<string, unknown> = {
     name: o.name,
@@ -156,6 +157,71 @@ export default defineConfig({
 `;
 }
 
+/** How each package manager installs, builds and drops dev dependencies in the Dockerfile. */
+const DOCKER_PM: Record<
+  PackageManager,
+  { setup?: string; install: string; build: string; prune: string }
+> = {
+  pnpm: {
+    setup: "RUN corepack enable",
+    install: "pnpm install --frozen-lockfile",
+    build: "pnpm build",
+    prune: "pnpm prune --prod",
+  },
+  npm: {
+    install: "npm ci",
+    build: "npm run build",
+    prune: "npm prune --omit=dev",
+  },
+  bun: {
+    setup: "RUN npm install -g bun",
+    install: "bun install --frozen-lockfile",
+    build: "bun run build",
+    prune: "rm -rf node_modules && bun install --frozen-lockfile --production",
+  },
+  yarn: {
+    setup: "RUN corepack enable",
+    install: "yarn install --immutable",
+    build: "yarn build",
+    prune: "yarn workspaces focus --all --production",
+  },
+};
+
+/** A two-stage image for the node target: build with every dependency, run with production ones. */
+function dockerfile(o: ScaffoldOptions) {
+  const pm = DOCKER_PM[o.pm];
+  return [
+    "# Build: every dependency, then `ashlar build`, then drop the dev dependencies.",
+    "FROM node:24-slim AS build",
+    "WORKDIR /app",
+    ...(pm.setup ? [pm.setup] : []),
+    "COPY . .",
+    `RUN ${pm.install} && ${pm.build} && ${pm.prune}`,
+    "",
+    "# Run: the build output and production dependencies only.",
+    "FROM node:24-slim",
+    "WORKDIR /app",
+    "ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000",
+    "COPY --from=build /app/package.json ./",
+    "COPY --from=build /app/node_modules ./node_modules",
+    "COPY --from=build /app/dist ./dist",
+    "EXPOSE 3000",
+    'CMD ["node", "dist/server/node.js"]',
+    "",
+  ].join("\n");
+}
+
+const DOCKERIGNORE = [
+  "node_modules",
+  "dist",
+  ".ashlar",
+  ".git",
+  ".env",
+  ".env.*",
+  "*.log",
+  "",
+].join("\n");
+
 /** Template files whose `__APP_TITLE__` is replaced with the app title. */
 const TEXT = /\.(tsx?|mdx?|css|json|html|svg)$|^_gitignore$/;
 
@@ -192,5 +258,9 @@ export function scaffold(o: ScaffoldOptions): string[] {
   write("vite.config.ts", viteConfig(o));
   if (o.pm === "pnpm") write("pnpm-workspace.yaml", pnpmWorkspace(o));
   if (o.deploy === "cloudflare") write("cloudflare.config.ts", cloudflareConfig(o));
+  if (o.deploy === "node") {
+    write("Dockerfile", dockerfile(o));
+    write(".dockerignore", DOCKERIGNORE);
+  }
   return written.sort();
 }

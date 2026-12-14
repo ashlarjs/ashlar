@@ -18,6 +18,7 @@
     "./prerender": "./src/prerender.ts",
     "./endpoints": "./src/endpoints.ts",
     "./redirects": "./src/redirects.ts",
+    "./prerendered": "./src/prerendered.ts",
     "./client-setup": "./src/client-setup.ts",
     "./mdx-components": "./src/mdx-components.tsx",
     "./route": "./src/route.ts",
@@ -56,6 +57,10 @@
       "./redirects": {
         "types": "./dist/redirects.d.ts",
         "default": "./dist/redirects.js"
+      },
+      "./prerendered": {
+        "types": "./dist/prerendered.d.ts",
+        "default": "./dist/prerendered.js"
       },
       "./client-setup": {
         "types": "./dist/client-setup.d.ts",

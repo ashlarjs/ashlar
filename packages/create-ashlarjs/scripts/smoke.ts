@@ -8,6 +8,11 @@
 //                                    as from a registry: the app is created by the packed
 //                                    create-ashlarjs and depends on the packed ashlarjs.
 //                                    Implies --e2e.
+//   node scripts/smoke.ts --prod     also run the production builds as a host would, in
+//                                    Docker: the node app from its generated Dockerfile,
+//                                    the static app behind nginx and behind Caddy. Checks
+//                                    pages, hydration, prerendered files and 404s in
+//                                    Chrome. Implies --packed; needs a Docker daemon.
 //   node scripts/smoke.ts --e2e      also run `vp dev` and `vp preview` and check in Chrome
 //                                    that the pages render and hydrate
 //   node scripts/smoke.ts --keep     keep the apps for a look
@@ -29,7 +34,8 @@ const repo = path.resolve(import.meta.dirname, "../../..");
 const ashlarDir = path.join(repo, "packages/ashlarjs");
 const createDir = path.join(repo, "packages/create-ashlarjs");
 const args = new Set(process.argv.slice(2));
-const packed = args.has("--packed");
+const prod = args.has("--prod");
+const packed = prod || args.has("--packed");
 const e2e = packed || args.has("--e2e");
 let failed = 0;
 
@@ -69,7 +75,7 @@ const run = (cmd: string, cmdArgs: string[], cwd: string, env: Record<string, st
     encoding: "utf8",
     env: { ...process.env, NO_COLOR: "1", ...env },
   });
-  return { ok: r.status === 0, output: `${r.stdout}${r.stderr}` };
+  return { ok: r.status === 0, output: `${r.stdout}${r.stderr}`, stdout: r.stdout };
 };
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "create-ashlarjs-"));
@@ -142,6 +148,92 @@ async function serve(cwd: string, command: "dev" | "preview", port: number) {
   return { url: null, stop, log: () => log };
 }
 
+/** Every container smoke starts carries this label, so the end of the run removes them all. */
+const DOCKER_LABEL = "ashlarjs-smoke";
+const removeContainers = () => {
+  const ids = run("docker", ["ps", "-aq", "--filter", `label=${DOCKER_LABEL}`], base).stdout.trim();
+  if (ids) run("docker", ["rm", "-f", ...ids.split("\n")], base);
+};
+
+/** `docker run -d` and wait until the published port answers. */
+async function container(label: string, dockerArgs: string[], port: number) {
+  const started = run(
+    "docker",
+    [
+      "run",
+      "-d",
+      "--rm",
+      "--label",
+      DOCKER_LABEL,
+      "-p",
+      `${port}:${dockerArgs[0]}`,
+      ...dockerArgs.slice(1),
+    ],
+    base,
+  );
+  // stdout holds only the id; pull progress goes to stderr.
+  const id = started.stdout.trim();
+  const url = `http://localhost:${port}`;
+  const stop = () => run("docker", ["rm", "-f", id], base);
+  if (started.ok) {
+    for (let i = 0; i < 80; i++) {
+      try {
+        await fetch(url);
+        check(`${label}: starts`, true);
+        return { url, stop };
+      } catch {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+  }
+  const logs = started.ok ? run("docker", ["logs", id], base).output : started.output;
+  check(`${label}: starts`, false, logs.slice(-800));
+  stop();
+  return null;
+}
+
+/** Production-host checks beyond the browser: prerendered files as-is, and real 404s. */
+async function hostChecks(label: string, url: string, client: string) {
+  for (const page of ["/about", "/about/"]) {
+    const res = await fetch(url + page);
+    const body = await res.text();
+    const file = fs.readFileSync(path.join(client, "about/index.html"), "utf8");
+    check(
+      `${label}: ${page} is the prerendered file`,
+      res.status === 200 && body === file,
+      `status ${res.status}`,
+    );
+  }
+  const missing = await fetch(`${url}/no-such-page`);
+  const body = await missing.text();
+  check(
+    `${label}: unknown URL answers 404 with the 404 page`,
+    missing.status === 404 && body.includes("Not found"),
+    `status ${missing.status}`,
+  );
+}
+
+const NGINX_CONF = `server {
+  listen 80;
+  root /usr/share/nginx/html;
+  location / {
+    try_files $uri $uri/index.html $uri.html =404;
+  }
+  error_page 404 /404.html;
+}
+`;
+
+const CADDYFILE = `:80 {
+  root * /srv
+  try_files {path} {path}/index.html {path}.html
+  file_server
+  handle_errors {
+    rewrite * /404.html
+    file_server
+  }
+}
+`;
+
 /** Open the home page and /about; the counter must hydrate, with no page errors. */
 async function browserChecks(browser: Browser, label: string, url: string, title: string) {
   const page = await browser.newPage();
@@ -149,7 +241,10 @@ async function browserChecks(browser: Browser, label: string, url: string, title
   page.on("pageerror", (e) => errors.push(String(e)));
   try {
     const res = await page.goto(`${url}/`);
-    check(`${label}: / responds 200`, res?.status() === 200, `status ${res?.status()}`);
+    const status = res?.status();
+    const detail =
+      status === 200 ? "" : ` · ${(await res?.text())?.replace(/\s+/g, " ").slice(0, 300)}`;
+    check(`${label}: / responds 200`, status === 200, `status ${status}${detail}`);
     check(`${label}: / has the title`, (await page.title()).includes(title));
     await page.waitForSelector("html[data-ashlar-hydrated]", { timeout: 15_000 });
     await page.getByRole("button", { name: /Clicked 0 times/ }).click();
@@ -175,16 +270,19 @@ for (const deploy of targets) {
   const title = toTitle(name);
   const dir = path.join(base, name);
   if (createBin) {
+    // The tarball goes inside the app, so a Docker build sees it too.
     const created = run(
       createBin,
       [dir, "--deploy", deploy, "--pm", "pnpm", "--no-install", "--no-git", "-y"].concat([
         "--ashlar",
-        `file:${ashlarTarball}`,
+        "file:./vendor/ashlarjs.tgz",
       ]),
       base,
     );
     check(`${deploy}: create-ashlarjs`, created.ok, created.ok ? "" : created.output.slice(-800));
     if (!created.ok) continue;
+    fs.mkdirSync(path.join(dir, "vendor"), { recursive: true });
+    fs.copyFileSync(ashlarTarball!, path.join(dir, "vendor/ashlarjs.tgz"));
   } else {
     scaffold({
       dir,
@@ -228,8 +326,59 @@ for (const deploy of targets) {
       server.stop();
     }
   }
+
+  if (browser && prod && deploy === "node") {
+    const image = `ashlar-smoke-${deploy}`;
+    const built = run("docker", ["build", "-t", image, "."], dir);
+    check(`${deploy}: docker build`, built.ok, built.ok ? "" : built.output.slice(-1500));
+    const server = built.ok
+      ? await container(`${deploy}: docker run`, ["3000", image], port++)
+      : null;
+    if (server) {
+      await browserChecks(browser, `${deploy}: docker`, server.url, title);
+      await hostChecks(`${deploy}: docker`, server.url, client);
+      server.stop();
+    }
+    run("docker", ["rmi", "-f", image], base);
+  }
+  if (browser && prod && deploy === "static") {
+    fs.writeFileSync(path.join(base, "nginx.conf"), NGINX_CONF);
+    fs.writeFileSync(path.join(base, "Caddyfile"), CADDYFILE);
+    const hosts = [
+      [
+        "nginx",
+        [
+          "80",
+          "-v",
+          `${client}:/usr/share/nginx/html:ro`,
+          "-v",
+          `${path.join(base, "nginx.conf")}:/etc/nginx/conf.d/default.conf:ro`,
+          "nginx:alpine",
+        ],
+      ],
+      [
+        "caddy",
+        [
+          "80",
+          "-v",
+          `${client}:/srv:ro`,
+          "-v",
+          `${path.join(base, "Caddyfile")}:/etc/caddy/Caddyfile:ro`,
+          "caddy:alpine",
+        ],
+      ],
+    ] as const;
+    for (const [host, dockerArgs] of hosts) {
+      const server = await container(`${deploy}: ${host}`, [...dockerArgs], port++);
+      if (!server) continue;
+      await browserChecks(browser, `${deploy}: ${host}`, server.url, title);
+      await hostChecks(`${deploy}: ${host}`, server.url, client);
+      server.stop();
+    }
+  }
 }
 await browser?.close();
+if (prod) removeContainers();
 
 if (args.has("--keep")) console.log(`\nApps kept in ${base}`);
 else fs.rmSync(base, { recursive: true, force: true });

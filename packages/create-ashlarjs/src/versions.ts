@@ -5,13 +5,14 @@ export const DEPENDENCIES = {
   "@solidjs/meta": "^2.0.0",
   "@solidjs/router": "2.0.1",
   "@solidjs/web": "^2.0.5",
+  // The server build imports filesystem-routing/api at runtime.
+  "filesystem-routing": "0.5.0",
   "solid-js": "^2.0.5",
 };
 
 export const DEV_DEPENDENCIES = {
   "@solidjs/vite-plugin": "^3.0.1",
   "@types/node": "^22.0.0",
-  "filesystem-routing": "0.5.0",
   typescript: "^7.0.2",
   "vite-plus": "^1.10.0",
 };
