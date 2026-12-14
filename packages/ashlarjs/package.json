@@ -116,7 +116,8 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "prepack": "node scripts/build.ts",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test test/*.test.ts"
   },
   "dependencies": {
     "@mdx-js/rollup": "^3.1.0",

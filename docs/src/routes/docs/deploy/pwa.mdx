@@ -58,10 +58,43 @@ export default function Document(props) {
 After prerendering finishes, `ashlar build` writes into `dist/client`:
 
 - `manifest.webmanifest` — the Web App Manifest JSON.
-- `sw.js` — a zero-dependency, content-hashed Service Worker that precaches hashed client assets, icons, the manifest and prerendered HTML routes, and prunes older caches on activation.
+- `sw.js` — a zero-dependency Service Worker that precaches hashed client assets, icons, the manifest and prerendered HTML routes. See [How the Service Worker caches](#how-the-service-worker-caches).
 - `_headers` (on `static` and `cloudflare` targets) — sets `Cache-Control: public, max-age=0, must-revalidate` on `/sw.js` and `application/manifest+json` on `/manifest.webmanifest`.
 
 During `vp dev`, AshlarJS serves `/manifest.webmanifest` directly so browser DevTools can inspect it without registering a caching Service Worker (set `devSw: true` to test registration in dev).
+
+## How the Service Worker caches
+
+**Precache.** Every file in the precache list carries a revision: the hash of its content, or
+none for files in `assets/`, whose names already carry one. A new build changes `sw.js` only when
+some file changed, and the browser then downloads only the changed files. Installing is all or
+nothing: if any download fails, the new worker does not install and the current one keeps
+serving. On activation, entries the new build no longer lists are removed.
+
+**Pages.** Navigations are network-first by default. When the network has not answered within
+`networkTimeoutSeconds` (3 seconds), the page comes from the cache, and the late answer still
+refreshes it. Offline, an uncached page gets `offlineFallback`. Navigation preload starts the page
+request while the worker boots. Pages are cached as they are visited, up to `pageCache` (50 pages,
+7 days), and only when the response is a `200` without `Cache-Control: private` or `no-store`.
+
+**Everything else.** Precached files come from the precache. Other images, fonts, scripts and
+styles are stale-while-revalidate, up to 100 entries for 30 days. Endpoints, server functions and
+other origins go to the network and are never cached, unless a `runtimeCaching` rule says
+otherwise:
+
+```ts
+pwa: {
+  manifest: { name: "My App" },
+  runtimeCaching: [
+    { match: "https://fonts.gstatic.com/", strategy: "cache-first", maxEntries: 30 },
+    { match: "/api/news", strategy: "network-first", networkTimeoutSeconds: 2, maxAgeSeconds: 3600 },
+  ],
+},
+```
+
+A rule's `match` is a path prefix, a full-URL prefix for another origin, or a RegExp tested
+against the full URL. The first matching rule wins. Strategies are `"network-first"`,
+`"cache-first"`, `"stale-while-revalidate"` and `"network-only"`.
 
 ## Reactive updates and install prompts
 
@@ -85,16 +118,20 @@ export function PwaBanner() {
 
 ## Options
 
-| Option               | Default                  |                                                                                                                                                 |
-| -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest`           | required                 | Web App Manifest fields (`name` is required; `start_url`, `scope` and `display` default to `"/"`, `"/"` and `"standalone"`).                    |
-| `registerType`       | `"autoUpdate"`           | `"autoUpdate"` activates new builds immediately; `"prompt"` waits for `usePwa().applyUpdate()`.                                                 |
-| `navigationStrategy` | `"network-first"`        | `"network-first"` serves fresh HTML online and falls back to cache offline; `"cache-first"` serves cached HTML and refreshes in the background. |
-| `offlineFallback`    |                          | Route served when an uncached navigation fails while offline, e.g. `"/offline"` or `"/"`.                                                       |
-| `precachePages`      | `true`                   | Precache every prerendered HTML route automatically.                                                                                            |
-| `extraPrecache`      | `[]`                     | Extra same-origin URLs to precache.                                                                                                             |
-| `excludePrecache`    | `[]`                     | Prefix strings or RegExps omitted from the precache list.                                                                                       |
-| `manifestFilename`   | `"manifest.webmanifest"` | Output filename for the Web App Manifest.                                                                                                       |
-| `swFilename`         | `"sw.js"`                | Output filename for the Service Worker.                                                                                                         |
-| `appleTouchIcon`     | first icon               | Override the `<link rel="apple-touch-icon">` emitted by `<PwaHead />`.                                                                          |
-| `devSw`              | `false`                  | Serve and register a pass-through Service Worker in `vp dev`.                                                                                   |
+| Option                  | Default                                     |                                                                                                                                                 |
+| ----------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest`              | required                                    | Web App Manifest fields (`name` is required; `start_url`, `scope` and `display` default to `"/"`, `"/"` and `"standalone"`).                    |
+| `registerType`          | `"autoUpdate"`                              | `"autoUpdate"` activates new builds immediately; `"prompt"` waits for `usePwa().applyUpdate()`.                                                 |
+| `navigationStrategy`    | `"network-first"`                           | `"network-first"` serves fresh HTML online and falls back to cache offline; `"cache-first"` serves cached HTML and refreshes in the background. |
+| `networkTimeoutSeconds` | `3`                                         | With `"network-first"`, seconds to wait for the network before answering a page from the cache. `0` waits indefinitely.                         |
+| `navigationPreload`     | `true`                                      | Start page requests while the Service Worker boots.                                                                                             |
+| `pageCache`             | `{ maxEntries: 50, maxAgeSeconds: 604800 }` | Limits for pages cached as they are visited.                                                                                                    |
+| `runtimeCaching`        | `[]`                                        | Rules for other requests: `{ match, strategy, maxEntries?, maxAgeSeconds?, networkTimeoutSeconds? }`.                                           |
+| `offlineFallback`       |                                             | Route served when an uncached navigation fails while offline, e.g. `"/offline"` or `"/"`.                                                       |
+| `precachePages`         | `true`                                      | Precache every prerendered HTML route automatically.                                                                                            |
+| `extraPrecache`         | `[]`                                        | Extra same-origin URLs to precache.                                                                                                             |
+| `excludePrecache`       | `[]`                                        | Prefix strings or RegExps omitted from the precache list.                                                                                       |
+| `manifestFilename`      | `"manifest.webmanifest"`                    | Output filename for the Web App Manifest.                                                                                                       |
+| `swFilename`            | `"sw.js"`                                   | Output filename for the Service Worker.                                                                                                         |
+| `appleTouchIcon`        | first icon                                  | Override the `<link rel="apple-touch-icon">` emitted by `<PwaHead />`.                                                                          |
+| `devSw`                 | `false`                                     | Serve and register a pass-through Service Worker in `vp dev`.                                                                                   |

@@ -470,15 +470,8 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     fileSizes.set(manifestUrl, Buffer.byteLength(manifestBody, "utf8"));
 
     const swUrl = "/" + pwa.swFilename;
-    const { urls: precache, revision } = collectPrecacheUrls(clientDir, pwa, writtenPages);
-    const swBody = generateServiceWorker({
-      revision,
-      precache,
-      swUrl,
-      registerType: pwa.registerType,
-      navigationStrategy: pwa.navigationStrategy,
-      offlineFallback: pwa.offlineFallback,
-    });
+    const { entries, version } = collectPrecacheUrls(clientDir, pwa, writtenPages);
+    const swBody = generateServiceWorker({ version, precache: entries, swUrl, pwa });
     const swTarget = path.join(clientDir, pwa.swFilename);
     fs.mkdirSync(path.dirname(swTarget), { recursive: true });
     fs.writeFileSync(swTarget, swBody, "utf8");

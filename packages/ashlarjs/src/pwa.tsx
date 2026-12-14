@@ -8,8 +8,11 @@ export type {
   PwaConfig,
   PwaIcon,
   PwaManifestConfig,
+  PwaCacheLimits,
   PwaNavigationStrategy,
   PwaRegisterType,
+  PwaRuntimeRule,
+  PwaStrategy,
   PwaShortcut,
 } from "./pwa-core.ts";
 

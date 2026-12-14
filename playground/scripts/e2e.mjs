@@ -406,8 +406,62 @@ try {
   check("pwa: uncached offline navigation serves offlineFallback", true);
 
   await pwaCtx.setOffline(false);
+
+  // Network first with a timeout: a page whose network answer is too slow comes from the cache.
+  const slowUrl = `${base}/docs/button`;
+  // Playwright cannot delay navigation preload requests, so the worker fetches the page itself here.
+  const setPreload = (on) =>
+    pwaPage.evaluate(async (on) => {
+      const reg = await navigator.serviceWorker.ready;
+      await (on ? reg.navigationPreload.enable() : reg.navigationPreload.disable());
+    }, on);
+  await setPreload(false);
+  let slowHits = 0;
+  await pwaCtx.route(slowUrl, async (route) => {
+    slowHits++;
+    await new Promise((r) => setTimeout(r, 8000));
+    await route.continue().catch(() => {});
+  });
+  const slowStart = Date.now();
+  await pwaPage.goto(slowUrl, { waitUntil: "domcontentloaded" });
+  const slowMs = Date.now() - slowStart;
+  check(
+    "pwa: a slow network answers the page from the cache after the timeout",
+    slowHits > 0 && slowMs < 6000 && (await text(pwaPage, "h1")) === "Button",
+    `${slowMs} ms, ${slowHits} delayed request(s)`,
+  );
+  await pwaCtx.unroute(slowUrl);
+  await setPreload(true);
+
   check("pwa: no page errors", pwaErrors.length === 0, pwaErrors.join(" | ").slice(0, 300));
   await pwaCtx.close();
+
+  // Precaching is all or nothing: one failed download keeps the worker from installing.
+  const failCtx = await browser.newContext();
+  let failedHits = 0;
+  await failCtx.route(`${base}/guide`, (route) => {
+    failedHits++;
+    return route.fulfill({ status: 500, body: "down" });
+  });
+  const failPage = await failCtx.newPage();
+  await failPage.goto(`${base}/docs/button`, { waitUntil: "networkidle" });
+  for (let i = 0; i < 40 && failedHits === 0; i++) await new Promise((r) => setTimeout(r, 250));
+  const failState = await failPage.evaluate(async () => {
+    const deadline = Date.now() + 8000;
+    let reg = await navigator.serviceWorker.getRegistration();
+    while (reg?.installing && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 100));
+      reg = await navigator.serviceWorker.getRegistration();
+    }
+    if (!reg) return "no registration";
+    return reg.active ? "active" : reg.waiting ? "waiting" : "not installed";
+  });
+  check(
+    "pwa: a failed precache download keeps the worker from installing",
+    failedHits > 0 && failState !== "active" && failState !== "waiting",
+    `${failState}, ${failedHits} failed download(s)`,
+  );
+  await failCtx.close();
 } finally {
   await browser.close();
   server?.close();
