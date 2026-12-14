@@ -3,6 +3,7 @@ import { defineFileRoute } from "@solidjs/router/fs";
 import { ssg } from "ashlarjs";
 import { PmCommand, SiteHeader } from "quartzdocs";
 import { For } from "solid-js";
+import { Aurora } from "../components/aurora.tsx";
 
 export const route = defineFileRoute("/", { info: ssg() });
 
@@ -42,34 +43,36 @@ export default function Home() {
         content="The Solid 2 framework for sites that render on the server and hydrate."
       />
       <SiteHeader />
-      <main class="mx-auto flex max-w-5xl flex-col gap-16 px-5 pt-20 pb-24 sm:px-8">
-        <section class="flex max-w-2xl flex-col gap-6">
-          <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            The Solid 2 framework for sites that render on the server
-          </h1>
-          <p class="text-lg text-pretty text-muted-foreground">
-            AshlarJS puts the official Solid 2 stack together: file routes, streaming server
-            rendering, prerendered pages and MDX, built for a static host, a Node server or
-            Cloudflare.
-          </p>
-          <div class="flex flex-wrap items-center gap-3">
-            <a
-              href="/docs"
-              class="flex h-9 items-center rounded-full bg-foreground px-4 text-ui-lg font-medium text-background outline-none transition-opacity duration-instant hover:opacity-90 focus-key:focus-underline"
-            >
-              Read the docs
-            </a>
-            <a
-              href="/docs/installation"
-              class="flex h-9 items-center rounded-full bg-secondary px-4 text-ui-lg font-medium outline-none hover:bg-fill-active focus-key:focus-underline"
-            >
-              Create an app
-            </a>
-          </div>
-          <div class="max-w-md">
-            <PmCommand command="pnpm create ashlarjs my-app" />
-          </div>
-        </section>
+      <main class="mx-auto flex max-w-5xl flex-col gap-16 px-5 pt-8 pb-24 sm:px-8">
+        <Aurora class="-mx-5 rounded-3xl px-5 py-14 sm:-mx-8 sm:px-8 sm:py-16" intensity={0.45}>
+          <section class="flex max-w-2xl flex-col gap-6">
+            <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+              The Solid 2 framework for sites that render on the server
+            </h1>
+            <p class="text-lg text-pretty text-muted-foreground">
+              AshlarJS puts the official Solid 2 stack together: file routes, streaming server
+              rendering, prerendered pages and MDX, built for a static host, a Node server or
+              Cloudflare.
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <a
+                href="/docs"
+                class="flex h-9 items-center rounded-full bg-foreground px-4 text-ui-lg font-medium text-background outline-none transition-opacity duration-instant hover:opacity-90 focus-key:focus-underline"
+              >
+                Read the docs
+              </a>
+              <a
+                href="/docs/installation"
+                class="flex h-9 items-center rounded-full bg-secondary px-4 text-ui-lg font-medium outline-none hover:bg-fill-active focus-key:focus-underline"
+              >
+                Create an app
+              </a>
+            </div>
+            <div class="max-w-md">
+              <PmCommand command="pnpm create ashlarjs my-app" />
+            </div>
+          </section>
+        </Aurora>
         <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <For each={FEATURES}>
             {(f) => (
