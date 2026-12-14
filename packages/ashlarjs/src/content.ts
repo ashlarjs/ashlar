@@ -51,7 +51,13 @@ export function parseContent(source: string, file = ""): ContentPage {
   const slug = createSlugger();
   const body: string[] = [];
   let fence: string | null = null;
+  // Inside an MDX import/export block: it runs to the next blank line.
+  let esm = false;
   for (const line of rest.split(/\r?\n/)) {
+    if (esm) {
+      if (line.trim() === "") esm = false;
+      continue;
+    }
     const fenceMark = /^\s*(```+|~~~+)/.exec(line)?.[1];
     if (fence) {
       if (fenceMark && fenceMark[0] === fence[0] && fenceMark.length >= fence.length) fence = null;
@@ -63,8 +69,11 @@ export function parseContent(source: string, file = ""): ContentPage {
       body.push(line);
       continue;
     }
-    // MDX module lines are code, not content.
-    if (/^(import|export)\s/.test(line)) continue;
+    // MDX module blocks (import/export, to the next blank line) are code, not content.
+    if (/^(import|export)\s/.test(line)) {
+      esm = true;
+      continue;
+    }
     const heading = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
     if (heading) {
       const depth = heading[1]!.length;
