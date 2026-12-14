@@ -2,6 +2,7 @@ import { useNavigate } from "@solidjs/router";
 import { isServer } from "@solidjs/web";
 import { createEffect, onHydrationEnd } from "solid-js";
 import { useLocale } from "./i18n.tsx";
+import { registerPwa } from "./pwa.tsx";
 
 const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
 
@@ -29,6 +30,7 @@ export function AshlarRuntime() {
     // Registers a callback only; creates no reactive node.
     onHydrationEnd(() => {
       document.documentElement.setAttribute("data-ashlar-hydrated", "");
+      void registerPwa();
       const w = window as unknown as Record<string, unknown>;
       const restore = w[RESTORE_KEY];
       if (typeof restore !== "string") return;

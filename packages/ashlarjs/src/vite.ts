@@ -11,6 +11,7 @@ import { resolveDeployTarget, SCAN_ENV, type DeployTarget } from "./deploy.ts";
 import { devPlugin, routeCheckPlugin } from "./dev.ts";
 export type { DeployTarget } from "./deploy.ts";
 import { validateI18n, type I18nConfig } from "./i18n-core.ts";
+import { DEV_SERVICE_WORKER, normalizePwa, serializeManifest, type PwaConfig } from "./pwa-core.ts";
 import { normalizeRedirects, type RedirectsConfig } from "./redirects.ts";
 import { rehypeAshlarShiki, remarkAshlarHead, remarkAshlarToc } from "./mdx.ts";
 
@@ -68,6 +69,12 @@ export type AshlarViteOptions = {
    * route `preload`; `ashlar build` records those too.
    */
   redirects?: RedirectsConfig;
+  /**
+   * Progressive Web App support: emits a Web App Manifest (`manifest.webmanifest`)
+   * and a precaching Service Worker (`sw.js`) after `ashlar build`, and wires
+   * `<PwaHead />` / `usePwa()` (`ashlarjs/pwa`).
+   */
+  pwa?: PwaConfig;
   /** Log each page and endpoint request in `vp dev` (method, path, status, time). Default `true`. */
   devLog?: boolean;
 };
@@ -159,11 +166,13 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
   const generated = writeGeneratedEntries(process.cwd(), options.start);
   if (options.i18n) validateI18n(options.i18n);
   const deploy = resolveDeployTarget(options.deploy);
+  const pwa = normalizePwa(options.pwa);
   const runtimeConfig = {
     i18n: options.i18n ?? null,
     siteUrl: options.siteUrl ?? null,
     deploy,
     redirects: normalizeRedirects(options.redirects, options.i18n ?? null),
+    pwa,
   };
 
   const mdxComponents = options.mdx?.components;
@@ -267,10 +276,40 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
   const hostPlugins: PluginOption[] =
     deploy === "cloudflare" && process.env[SCAN_ENV] !== "1" ? [cloudflarePlugin()] : [];
 
+  const pwaDevPlugin: Plugin | null = pwa
+    ? {
+        name: "ashlarjs:pwa-dev",
+        configureServer(server) {
+          const manifestPath = "/" + pwa.manifestFilename;
+          const swPath = "/" + pwa.swFilename;
+          const manifestJson = serializeManifest(pwa);
+          server.middlewares.use((req, res, next) => {
+            const url = (req.url ?? "").split("?")[0];
+            if (url === manifestPath) {
+              res.statusCode = 200;
+              res.setHeader("content-type", "application/manifest+json; charset=utf-8");
+              res.setHeader("cache-control", "no-cache");
+              res.end(manifestJson);
+              return;
+            }
+            if (pwa.devSw && url === swPath) {
+              res.statusCode = 200;
+              res.setHeader("content-type", "text/javascript; charset=utf-8");
+              res.setHeader("cache-control", "no-cache");
+              res.end(DEV_SERVICE_WORKER);
+              return;
+            }
+            next();
+          });
+        },
+      }
+    : null;
+
   const routeCheck = routeCheckPlugin(devOptions);
 
   return [
     dev,
+    ...(pwaDevPlugin ? [pwaDevPlugin] : []),
     routeCheck,
     entriesPlugin,
     configPlugin,

@@ -26,6 +26,8 @@ const types = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
   ".md": "text/markdown; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
 };
@@ -324,6 +326,88 @@ try {
     check("redirects: status from config", (await hop("/old-guide")) === "302 /guide");
     check("redirects: page-level redirect (guard query)", (await hop("/start")) === "302 /guide");
   }
+
+  // 9. PWA: manifest, service worker registration, precache, offline reload & fallback
+  const pwaCtx = await browser.newContext({ viewport: { width: 1280, height: 640 } });
+  const pwaPage = await pwaCtx.newPage();
+  const pwaErrors = [];
+  pwaPage.on("pageerror", (e) => pwaErrors.push(String(e)));
+
+  const html = await (await fetch(`${base}/docs/button`)).text();
+  check(
+    "pwa: head emits manifest link and theme-color",
+    html.includes('rel="manifest"') &&
+      html.includes('href="/manifest.webmanifest"') &&
+      html.includes('name="theme-color"'),
+  );
+  const mfRes = await fetch(`${base}/manifest.webmanifest`);
+  const mf = await mfRes.json();
+  check(
+    "pwa: manifest.webmanifest served with config fields",
+    mfRes.status === 200 &&
+      mf.name === "AshlarJS Playground" &&
+      mf.display === "standalone" &&
+      mf.start_url === "/",
+    mf.name,
+  );
+  const swRes = await fetch(`${base}/sw.js`);
+  const swText = await swRes.text();
+  check(
+    "pwa: sw.js served with precache manifest",
+    swRes.status === 200 &&
+      swText.includes('"/docs/button"') &&
+      swText.includes('"/manifest.webmanifest"'),
+  );
+  if (staticHost || cloudflare) {
+    const hdr = fs.readFileSync(path.join(client, "_headers"), "utf8");
+    check(
+      "pwa: _headers sets no-cache on /sw.js and manifest MIME type",
+      hdr.includes("/sw.js") &&
+        hdr.includes("Cache-Control: public, max-age=0, must-revalidate") &&
+        hdr.includes("application/manifest+json"),
+    );
+  }
+
+  await pwaPage.goto(`${base}/docs/button`, { waitUntil: "networkidle" });
+  const controlled = await pwaPage.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) return false;
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) return true;
+    return await new Promise((resolve) => {
+      const t = setTimeout(() => resolve(Boolean(navigator.serviceWorker.controller)), 4000);
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        () => {
+          clearTimeout(t);
+          resolve(true);
+        },
+        { once: true },
+      );
+    });
+  });
+  check("pwa: service worker activates and controls page", controlled);
+
+  await pwaCtx.setOffline(true);
+  await pwaPage.reload({ waitUntil: "domcontentloaded" });
+  await pwaPage.waitForSelector('[data-testid="layout-counter"]');
+  check(
+    "pwa: prerendered page reloads cleanly while offline",
+    (await text(pwaPage, "h1")) === "Button",
+    await text(pwaPage, "h1"),
+  );
+  await pwaPage.click('[data-testid="layout-counter"]');
+  await pwaPage.waitForFunction(() =>
+    document.querySelector('[data-testid="layout-counter"]')?.textContent?.includes("1"),
+  );
+  check("pwa: offline page hydrates interactively", true);
+
+  await pwaPage.goto(`${base}/offline-uncached-route`, { waitUntil: "domcontentloaded" });
+  await pwaPage.waitForSelector('[data-testid="nav-home"]');
+  check("pwa: uncached offline navigation serves offlineFallback", true);
+
+  await pwaCtx.setOffline(false);
+  check("pwa: no page errors", pwaErrors.length === 0, pwaErrors.join(" | ").slice(0, 300));
+  await pwaCtx.close();
 } finally {
   await browser.close();
   server?.close();

@@ -15,6 +15,19 @@ export default defineConfig({
         "/components/:slug": "/docs/:slug",
         "/old-guide": { to: "/guide", status: 302 },
       },
+      pwa: {
+        manifest: {
+          name: "AshlarJS Playground",
+          short_name: "AshlarJS",
+          description: "SolidJS 2 meta-framework playground",
+          theme_color: "#0e0e0d",
+          background_color: "#0e0e0d",
+          icons: [
+            { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" },
+          ],
+        },
+        offlineFallback: "/",
+      },
     }),
     tailwindcss(),
   ],

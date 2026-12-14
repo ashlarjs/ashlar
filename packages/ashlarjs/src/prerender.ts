@@ -3,6 +3,13 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createBuilder, createServer, type InlineConfig } from "vite-plus";
 import { localizePath, type I18nConfig } from "./i18n-core.ts";
+import {
+  collectPrecacheUrls,
+  generateServiceWorker,
+  pwaHeadersBlock,
+  serializeManifest,
+  type NormalizedPwaConfig,
+} from "./pwa-core.ts";
 import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
 import { SCAN_ENV, type DeployTarget } from "./deploy.ts";
 import {
@@ -184,6 +191,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   let i18n: I18nConfig | null = null;
   let deploy: DeployTarget = "node";
   let configRedirects: Redirect[] = [];
+  let pwa: NormalizedPwaConfig | null = null;
   let hasCatchAll = false;
   let catchAll = "";
   const endpoints = new Map<string, string>(); // url -> pattern
@@ -193,12 +201,18 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   try {
     const config = (
       (await vite.ssrLoadModule("virtual:ashlarjs/config")) as {
-        default: { i18n: I18nConfig | null; deploy: DeployTarget; redirects: Redirect[] };
+        default: {
+          i18n: I18nConfig | null;
+          deploy: DeployTarget;
+          redirects: Redirect[];
+          pwa: NormalizedPwaConfig | null;
+        };
       }
     ).default;
     i18n = config.i18n;
     deploy = config.deploy;
     configRedirects = config.redirects;
+    pwa = config.pwa;
     const defaultMode = options.defaultMode ?? (deploy === "static" ? "ssg" : "ssr");
     const manifest = (await vite.ssrLoadModule("virtual:file-routes")) as {
       default: ManifestEntry[];
@@ -441,6 +455,39 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
       warnings.push(
         `${u} is ssr() — a static host cannot serve it (only client navigation reaches it).`,
       );
+  }
+
+  // PWA: emit manifest.webmanifest, versioned precaching sw.js, and cache-control _headers.
+  if (pwa) {
+    const manifestUrl = "/" + pwa.manifestFilename;
+    const manifestTarget = path.join(clientDir, pwa.manifestFilename);
+    const manifestBody = serializeManifest(pwa);
+    fs.mkdirSync(path.dirname(manifestTarget), { recursive: true });
+    fs.writeFileSync(manifestTarget, manifestBody, "utf8");
+    fileSizes.set(manifestUrl, Buffer.byteLength(manifestBody, "utf8"));
+
+    const swUrl = "/" + pwa.swFilename;
+    const { urls: precache, revision } = collectPrecacheUrls(clientDir, pwa, writtenPages);
+    const swBody = generateServiceWorker({
+      revision,
+      precache,
+      swUrl,
+      registerType: pwa.registerType,
+      navigationStrategy: pwa.navigationStrategy,
+      offlineFallback: pwa.offlineFallback,
+    });
+    const swTarget = path.join(clientDir, pwa.swFilename);
+    fs.mkdirSync(path.dirname(swTarget), { recursive: true });
+    fs.writeFileSync(swTarget, swBody, "utf8");
+    fileSizes.set(swUrl, Buffer.byteLength(swBody, "utf8"));
+
+    if (deploy !== "node") {
+      const headersFile = path.join(clientDir, "_headers");
+      const own = fs.existsSync(headersFile)
+        ? fs.readFileSync(headersFile, "utf8").trimEnd() + "\n\n"
+        : "";
+      fs.writeFileSync(headersFile, own + pwaHeadersBlock(pwa), "utf8");
+    }
   }
 
   const routes: ReportRoute[] = [

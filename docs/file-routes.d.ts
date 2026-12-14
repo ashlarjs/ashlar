@@ -65,6 +65,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/docs/deploy/pwa";
+      page: true;
+      $component: FileRouteLazyRef;
+      $$route?: undefined;
+    },
+    {
       path: "/docs/deploy/targets";
       page: true;
       $component: FileRouteLazyRef;
@@ -167,6 +173,14 @@ declare module "virtual:file-routes" {
         {
           path: "/";
           id: "/";
+          page: true;
+          $component: FileRouteLazyRef;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/deploy/pwa";
+          id: "/deploy/pwa";
           page: true;
           $component: FileRouteLazyRef;
           $$route?: undefined;

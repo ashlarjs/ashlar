@@ -22,3 +22,16 @@ export {
 } from "./i18n.tsx";
 export type { DeployTarget } from "./deploy.ts";
 export type { Redirect, RedirectsConfig, RedirectStatus } from "./redirects.ts";
+export {
+  PwaHead,
+  registerPwa,
+  usePwa,
+  type NormalizedPwaConfig,
+  type PwaConfig,
+  type PwaIcon,
+  type PwaManifestConfig,
+  type PwaNavigationStrategy,
+  type PwaRegisterType,
+  type PwaShortcut,
+  type PwaState,
+} from "./pwa.tsx";

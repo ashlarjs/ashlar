@@ -29,6 +29,7 @@ export default defineConfig({
 | `deploy`            | `"node"` | `"node"`, `"static"` or `"cloudflare"`: where the app runs. See [Deploy targets](/docs/deploy/targets). `ASHLAR_DEPLOY` overrides it. |
 | `siteUrl`           |          | The canonical origin, such as `"https://example.com"`, for hreflang links and sitemaps.                                               |
 | `redirects`         |          | Source pattern to destination. See [Redirects](/docs/routing/redirects).                                                              |
+| `pwa`               |          | `{ manifest, ... }` for Web App Manifest, Service Worker precaching and offline support. See [PWA & offline](/docs/deploy/pwa).       |
 | `i18n`              |          | `{ locales, defaultLocale }` for locale-prefixed URLs. See [Internationalization](/docs/content/i18n).                                |
 | `mdx.titleTemplate` |          | The `<title>` of MDX pages, with `%s` for the frontmatter `title`.                                                                    |
 | `mdx.components`    |          | A module whose `components` export MDX pages render with. See [MDX](/docs/content/mdx#components-for-markdown).                       |
@@ -61,6 +62,7 @@ git, and leave `file-routes.d.ts` out of formatting and lint.
 | `ashlarjs`                  | `ssg`, `ssr`, `AshlarRuntime`, `endpointParams`, i18n helpers and types.             |
 | `ashlarjs/vite`             | `ashlar()`.                                                                          |
 | `ashlarjs/i18n`             | `localeRouting`, `useLocale`, `useLocalePath`, `LocaleAlternates`, `documentLocale`. |
+| `ashlarjs/pwa`              | `PwaHead`, `usePwa`, `registerPwa` and PWA types.                                    |
 | `ashlarjs/content`          | `parseContent`, `readContent`, `listContent`, `slugify`.                             |
 | `ashlarjs/slug`             | `slugify`, `createSlugger`.                                                          |
 | `ashlarjs/prerender`        | `prerender()`, the function behind `ashlar build`.                                   |

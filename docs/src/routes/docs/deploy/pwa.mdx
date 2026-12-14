@@ -1,0 +1,100 @@
+---
+title: PWA & offline
+description: Generate a Web App Manifest, precaching Service Worker and reactive Solid 2 update hooks.
+order: 2
+---
+
+Pass `pwa` to `ashlar()` to turn any static, Node or Cloudflare app into an installable Progressive Web App with offline caching.
+
+```ts
+import { ashlar } from "ashlarjs/vite";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  plugins: [
+    ashlar({
+      pwa: {
+        manifest: {
+          name: "My App",
+          short_name: "MyApp",
+          theme_color: "#0e0e0d",
+          background_color: "#0e0e0d",
+          icons: [
+            { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" },
+          ],
+        },
+        offlineFallback: "/",
+      },
+    }),
+  ],
+});
+```
+
+Place `<PwaHead />` inside `<head>` in `src/Document.tsx`:
+
+```tsx
+import { HydrationScript } from "@solidjs/web";
+import { PwaHead } from "ashlarjs/pwa";
+
+export default function Document(props) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <PwaHead />
+        <HydrationScript />
+      </head>
+      <body>{props.children}</body>
+    </html>
+  );
+}
+```
+
+`<AshlarRuntime />` registers the Service Worker automatically once hydration finishes.
+
+## What `ashlar build` writes
+
+After prerendering finishes, `ashlar build` writes into `dist/client`:
+
+- `manifest.webmanifest` — the Web App Manifest JSON.
+- `sw.js` — a zero-dependency, content-hashed Service Worker that precaches hashed client assets, icons, the manifest and prerendered HTML routes, and prunes older caches on activation.
+- `_headers` (on `static` and `cloudflare` targets) — sets `Cache-Control: public, max-age=0, must-revalidate` on `/sw.js` and `application/manifest+json` on `/manifest.webmanifest`.
+
+During `vp dev`, AshlarJS serves `/manifest.webmanifest` directly so browser DevTools can inspect it without registering a caching Service Worker (set `devSw: true` to test registration in dev).
+
+## Reactive updates and install prompts
+
+Use `usePwa()` from `ashlarjs/pwa` to react to offline readiness, updates (`registerType: "prompt"`), online status or the browser's install prompt:
+
+```tsx
+import { Show } from "solid-js";
+import { usePwa } from "ashlarjs/pwa";
+
+export function PwaBanner() {
+  const pwa = usePwa();
+  return (
+    <Show when={pwa.needRefresh()}>
+      <button type="button" onClick={() => pwa.applyUpdate()}>
+        Update available — reload
+      </button>
+    </Show>
+  );
+}
+```
+
+## Options
+
+| Option               | Default                  |                                                                                                                                                 |
+| -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest`           | required                 | Web App Manifest fields (`name` is required; `start_url`, `scope` and `display` default to `"/"`, `"/"` and `"standalone"`).                    |
+| `registerType`       | `"autoUpdate"`           | `"autoUpdate"` activates new builds immediately; `"prompt"` waits for `usePwa().applyUpdate()`.                                                 |
+| `navigationStrategy` | `"network-first"`        | `"network-first"` serves fresh HTML online and falls back to cache offline; `"cache-first"` serves cached HTML and refreshes in the background. |
+| `offlineFallback`    |                          | Route served when an uncached navigation fails while offline, e.g. `"/offline"` or `"/"`.                                                       |
+| `precachePages`      | `true`                   | Precache every prerendered HTML route automatically.                                                                                            |
+| `extraPrecache`      | `[]`                     | Extra same-origin URLs to precache.                                                                                                             |
+| `excludePrecache`    | `[]`                     | Prefix strings or RegExps omitted from the precache list.                                                                                       |
+| `manifestFilename`   | `"manifest.webmanifest"` | Output filename for the Web App Manifest.                                                                                                       |
+| `swFilename`         | `"sw.js"`                | Output filename for the Service Worker.                                                                                                         |
+| `appleTouchIcon`     | first icon               | Override the `<link rel="apple-touch-icon">` emitted by `<PwaHead />`.                                                                          |
+| `devSw`              | `false`                  | Serve and register a pass-through Service Worker in `vp dev`.                                                                                   |

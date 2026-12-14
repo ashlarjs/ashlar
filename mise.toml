@@ -1,0 +1,39 @@
+[tools]
+node = "24"
+pnpm = "12.7.0"
+
+[tasks.dev]
+description = "Start the AshlarJS playground dev server"
+run = "pnpm dev"
+
+[tasks.build]
+description = "Build the AshlarJS playground"
+run = "pnpm build"
+
+[tasks.check]
+description = "Run vp check across packages"
+run = "pnpm check"
+
+[tasks.typecheck]
+description = "Typecheck all AshlarJS packages"
+run = "pnpm typecheck"
+
+[tasks.e2e]
+description = "Run playground e2e checks"
+run = "pnpm e2e"
+
+[tasks."docs:dev"]
+description = "Start the AshlarJS docs dev server"
+run = "pnpm docs:dev"
+
+[tasks."docs:build"]
+description = "Build the AshlarJS docs site"
+run = "pnpm docs:build"
+
+[tasks."docs:e2e"]
+description = "Run AshlarJS docs e2e checks"
+run = "pnpm docs:e2e"
+
+[tasks.verify]
+description = "Run full AshlarJS verification"
+run = "pnpm verify"
