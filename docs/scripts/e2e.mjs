@@ -87,8 +87,13 @@ await page.waitForFunction(
 check("next arrow goes to the next page", page.url().endsWith("/docs/project-structure"));
 
 const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
-await page.click("button[aria-label='Toggle dark mode']");
+// The header's theme menu (Quartzdocs): pick the other mode.
+await page.click("button[aria-label^='Theme:']");
+await page.click(
+  `[data-slot=popover-content] [role=radio][aria-label='${dark ? "Light" : "Dark"}']`,
+);
 await page.waitForTimeout(500);
+await page.keyboard.press("Escape");
 check(
   "theme toggles",
   (await page.evaluate(() => document.documentElement.classList.contains("dark"))) !== dark,
