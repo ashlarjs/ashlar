@@ -9,6 +9,7 @@ export default function Document(props: ParentProps) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="alternate" type="text/plain" title="LLMs Index" href="/llms.txt" />
         <ThemeScript />
         <HydrationScript />
       </head>

@@ -20,6 +20,7 @@ export default defineConfig({
       links: [
         { title: "Docs", href: "/docs" },
         { title: "Reference", href: "/docs/reference/configuration" },
+        { title: "AI", href: "/docs/using-with-ai" },
       ],
       groups: [
         { title: "Getting started", icon: "book" },

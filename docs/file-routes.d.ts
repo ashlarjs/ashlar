@@ -137,6 +137,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/docs/using-with-ai";
+      page: true;
+      $component: FileRouteLazyRef;
+      $$route?: undefined;
+    },
+    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/index"), Extract<"default", keyof typeof import("./src/routes/index")>>>;
@@ -221,6 +227,14 @@ declare module "virtual:file-routes" {
         {
           path: "/routing/pages";
           id: "/routing/pages";
+          page: true;
+          $component: FileRouteLazyRef;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/using-with-ai";
+          id: "/using-with-ai";
           page: true;
           $component: FileRouteLazyRef;
           $$route?: undefined;

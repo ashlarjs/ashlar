@@ -67,6 +67,12 @@ export default function Home() {
               >
                 Create an app
               </a>
+              <a
+                href="/docs/using-with-ai"
+                class="flex h-9 items-center rounded-full px-3 text-ui-lg font-medium text-muted-foreground outline-none hover:text-foreground focus-key:focus-underline"
+              >
+                Using with AI · llms.txt
+              </a>
             </div>
             <div class="max-w-md">
               <PmCommand command="pnpm create ashlarjs my-app" />

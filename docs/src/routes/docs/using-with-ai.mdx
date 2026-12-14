@@ -1,0 +1,56 @@
+---
+title: Using with AI
+description: Give coding agents AshlarJS docs as Markdown via llms.txt, llms-full.txt, .md pages, and the AshlarJS agent skill.
+order: 4
+---
+
+The docs are written to be read by coding agents as well as people. Every page has a Markdown twin,
+and the whole site ships machine-readable indexes for language models.
+
+## `llms.txt` and `llms-full.txt`
+
+[`/llms.txt`](/llms.txt) lists every guide and reference page with a one-line summary and a link to
+its Markdown. Point your agent at it before it scaffolds routes or edits `vite.config.ts`.
+
+```txt
+https://js.ashlarui.com/llms.txt
+```
+
+If your agent prefers the entire documentation in a single fetch, use
+[`/llms-full.txt`](/llms-full.txt):
+
+```txt
+https://js.ashlarui.com/llms-full.txt
+```
+
+## Markdown pages
+
+Add `.md` to any docs URL to get the page as plain Markdown. The **Copy page** button at the top of
+every page copies that same Markdown to your clipboard, or opens the page directly in ChatGPT or
+Claude.
+
+```txt
+https://js.ashlarui.com/docs/routing/pages.md
+```
+
+## Agent skill
+
+[`skills/ashlarjs/SKILL.md`](https://github.com/ashlarjs/ashlarjs/blob/main/skills/ashlarjs/SKILL.md)
+is a concise agent skill with the conventions a model needs to write AshlarJS code: Solid 2
+reactivity, file routes with `defineFileRoute`, `ssg()` vs `ssr()`, typed `paths`, endpoints, and
+Vite+ commands. Copy the folder into your agent's skills directory (for example `.claude/skills/` or
+`.agents/skills/`).
+
+## A prompt that works
+
+```txt
+This project uses AshlarJS on Solid 2. Read https://js.ashlarui.com/llms.txt first.
+Use file routes in src/routes with defineFileRoute, ssg() or ssr(), and typed paths from src/router.ts.
+This is Solid 2: no React APIs, use class (not className), and use omit/merge instead of splitProps/mergeProps.
+Run dev with `vp dev` and build with `ashlar build`.
+```
+
+<Callout title="Solid 2, not React">
+  Models default to React or Solid 1. Saying "Solid 2" and linking `/llms.txt` keeps them from
+  reaching for React hooks or Solid 1 helpers that do not exist here.
+</Callout>
