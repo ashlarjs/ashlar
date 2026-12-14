@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const source = process.argv[2] ?? new URL(
-  "../../sidebar-index/ashlar-ui/packages/tokens/styles/globals.css",
+  "../playground/.ashlar-ui/packages/tokens/styles/globals.css",
   import.meta.url,
 );
 const css = readFileSync(source, "utf8");

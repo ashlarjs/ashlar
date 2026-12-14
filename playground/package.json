@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node ashlar-ui.ts",
     "dev": "vp dev",
     "build": "ashlar build",
     "build:cf": "ASHLAR_DEPLOY=cloudflare ashlar build",

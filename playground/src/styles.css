@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "@ashlar-ui/tokens/styles/globals.css";
-@source "../../../sidebar-index/ashlar-ui/packages/ui/src";
+@source "../.ashlar-ui/packages/ui/src";
 
 :root.dark {
   --background: #0e0e0d;

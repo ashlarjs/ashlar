@@ -10,11 +10,11 @@
     "noEmit": true,
     "types": ["vite-plus/client", "node"],
     "paths": {
-      "@ashlar-ui/tokens/*": ["../../sidebar-index/ashlar-ui/packages/tokens/*"],
-      "@ashlar-ui/core/*": ["../../sidebar-index/ashlar-ui/packages/core/src/*"],
-      "@ashlar-ui/ui/*": ["../../sidebar-index/ashlar-ui/packages/ui/src/*"]
+      "@ashlar-ui/tokens/*": ["./.ashlar-ui/packages/tokens/*"],
+      "@ashlar-ui/core/*": ["./.ashlar-ui/packages/core/src/*"],
+      "@ashlar-ui/ui/*": ["./.ashlar-ui/packages/ui/src/*"]
     },
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "file-routes.d.ts", "vite.config.ts", "cloudflare.config.ts"]
+  "include": ["src", "file-routes.d.ts", "vite.config.ts", "cloudflare.config.ts", "ashlar-ui.ts"]
 }
