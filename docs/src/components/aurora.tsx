@@ -81,11 +81,11 @@ const CLOUDS: { at: [number, number]; path: [number, number][] }[] = [
 export function Aurora(props: AuroraProps) {
   const rest = omit(props, "colors", "speed", "blur", "intensity", "class", "style", "children");
   const colors = () => (props.colors?.length ? props.colors : DEFAULT_COLORS).slice(0, 4);
-  let root!: HTMLDivElement;
-  let field!: HTMLDivElement;
+  let root: HTMLDivElement | undefined;
+  let field: HTMLDivElement | undefined;
 
   onSettled(() => {
-    if (reducedMotion()) return;
+    if (reducedMotion() || !root || !field) return;
     const duration = Math.max(props.speed ?? 18, 1) * 1000;
     const runs = [...field.children].map((el, i) => {
       const { path } = CLOUDS[i % CLOUDS.length];
@@ -110,14 +110,14 @@ export function Aurora(props: AuroraProps) {
 
   return (
     <div
-      ref={root}
+      ref={(el) => (root = el)}
       data-slot="aurora"
       class={cn("relative isolate overflow-hidden", props.class)}
       style={typeof props.style === "object" ? props.style : undefined}
       {...rest}
     >
       <div
-        ref={field}
+        ref={(el) => (field = el)}
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 z-0"
         style={{ filter: `blur(${props.blur ?? 48}px)`, opacity: props.intensity ?? 0.6 }}

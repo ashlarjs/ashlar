@@ -39,7 +39,7 @@ export default function Home() {
       <section class="grid" aria-label="Next steps">
         <a class="card" href={paths.about()}>
           <span class="card-kicker">MDX page</span>
-          <h2>Explore About</h2>
+          <h2>MDX out of the box</h2>
           <p>
             See how <code>src/routes/about.mdx</code> compiles Markdown and code blocks into a Solid
             route.

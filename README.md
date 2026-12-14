@@ -63,7 +63,7 @@ Read it at **https://js.ashlarui.com/docs**. It is an AshlarJS site in
 
 The playground renders [AshlarUI][ui] components and the docs use the Quartzdocs theme. Neither
 is on npm yet, so `pnpm install` clones each at a pinned commit into a gitignored folder
-(`playground/.ashlar-ui`, `docs/.quartzdocs`).
+(`playground/.ashlar-ui`).
 
 ## Development
 
