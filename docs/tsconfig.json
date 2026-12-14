@@ -9,7 +9,12 @@
     "skipLibCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "types": ["vite-plus/client", "node"]
+    "types": ["vite-plus/client", "node"],
+    "paths": {
+      "quartzdocs": ["./.quartzdocs/packages/quartzdocs/src/index.ts"],
+      "quartzdocs/vite": ["./.quartzdocs/packages/quartzdocs/src/vite.ts"],
+      "quartzdocs/mdx": ["./.quartzdocs/packages/quartzdocs/src/mdx.tsx"]
+    }
   },
-  "include": ["src", "file-routes.d.ts", "*.config.ts"]
+  "include": ["src", "file-routes.d.ts", "*.config.ts", "quartzdocs.ts"]
 }

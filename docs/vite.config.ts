@@ -1,5 +1,13 @@
-import { quartzdocs } from "quartzdocs/vite";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { defineConfig } from "vite-plus";
+import { quartzdocsDir } from "./quartzdocs.ts";
+
+// Quartzdocs comes from a pinned clone (see quartzdocs.ts), not from node_modules.
+const qd = quartzdocsDir();
+const { quartzdocs } = (await import(
+  pathToFileURL(path.join(qd, "src/vite.ts")).href
+)) as typeof import("./.quartzdocs/packages/quartzdocs/src/vite.ts");
 
 export default defineConfig({
   plugins: [
@@ -22,7 +30,14 @@ export default defineConfig({
       ashlar: { deploy: "static" },
     }),
   ],
+  resolve: {
+    alias: [
+      { find: /^quartzdocs\/styles\.css$/, replacement: path.join(qd, "styles/quartzdocs.css") },
+      { find: /^quartzdocs\/mdx$/, replacement: path.join(qd, "src/mdx.tsx") },
+      { find: /^quartzdocs$/, replacement: path.join(qd, "src/index.ts") },
+    ],
+  },
   // file-routes.d.ts is generated on every dev and build run.
-  fmt: { ignorePatterns: ["file-routes.d.ts", "dist/**"] },
-  lint: { ignorePatterns: ["file-routes.d.ts", "dist/**"] },
+  fmt: { ignorePatterns: ["file-routes.d.ts", "dist/**", ".quartzdocs/**"] },
+  lint: { ignorePatterns: ["file-routes.d.ts", "dist/**", ".quartzdocs/**"] },
 });

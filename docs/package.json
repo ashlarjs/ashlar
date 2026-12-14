@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node quartzdocs.ts",
     "dev": "vp dev",
     "build": "ashlar build",
     "preview": "vp preview",
@@ -12,12 +13,24 @@
     "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@kobalte/core": "^2.1.0",
+    "@sinhong2011/solid-drawer": "^0.1.4",
     "@solidjs/meta": "^2.0.0",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "^2.0.5",
+    "@tailwindcss/vite": "^4.1.0",
     "ashlarjs": "workspace:*",
-    "quartzdocs": "link:../../quartzdocs/packages/quartzdocs",
-    "solid-js": "^2.0.5"
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "motion": "14.13.0",
+    "shiki": "^3.0.0",
+    "solid-js": "^2.0.5",
+    "tailwind-merge": "^3.3.0",
+    "tailwindcss": "^4.1.0",
+    "tw-animate-css": "^1.3.6"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
