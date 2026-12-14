@@ -250,7 +250,7 @@ async function browserChecks(browser: Browser, label: string, url: string, title
     await page.getByRole("button", { name: /Clicked 0 times/ }).click();
     await page.getByRole("button", { name: /Clicked 1 time\b/ }).waitFor({ timeout: 5_000 });
     check(`${label}: / hydrates (counter clicks)`, true);
-    await page.getByRole("link", { name: "About" }).click();
+    await page.getByRole("link", { name: "About", exact: true }).click();
     await page.getByRole("heading", { name: "About" }).waitFor({ timeout: 10_000 });
     check(`${label}: client navigation to /about`, true);
     const about = await page.goto(`${url}/about`);

@@ -41,8 +41,8 @@ export default function Home() {
           <span class="card-kicker">MDX page</span>
           <h2>MDX out of the box</h2>
           <p>
-            See how <code>src/routes/about.mdx</code> compiles Markdown and code blocks into a Solid
-            route.
+            Markdown files in <code>src/routes</code> compile to Solid routes with build-time syntax
+            highlighting.
           </p>
         </a>
 
