@@ -1,0 +1,71 @@
+name: Release
+
+# Push a tag such as v0.1.1 to publish ashlarjs and create-ashlarjs at that version.
+# The tag must match the version in both package.json files. Publishing uses npm
+# trusted publishing (OIDC): no npm token is stored, and each version gets provenance.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish to npm
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The trusted publisher on npmjs.com names this environment.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the tag matches both versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for pkg in ashlarjs create-ashlarjs; do
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            if [ "$version" != "$tag" ]; then
+              echo "::error::$pkg is $version but the tag is v$tag"
+              exit 1
+            fi
+          done
+
+      # pnpm pack runs prepack (the dist/ build) and applies publishConfig, giving the
+      # same tarballs the smoke tests install.
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/packs"
+          for pkg in ashlarjs create-ashlarjs; do
+            pnpm --filter "$pkg" pack --pack-destination "$RUNNER_TEMP/packs"
+          done
+          ls -l "$RUNNER_TEMP/packs"
+
+      # ashlarjs first: create-ashlarjs writes apps that depend on it. A version that is
+      # already on npm is skipped, so a failed release can be re-run.
+      - name: Publish
+        run: |
+          for pkg in ashlarjs create-ashlarjs; do
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            if npm view "$pkg@$version" version >/dev/null 2>&1; then
+              echo "$pkg@$version is already on npm; skipping"
+              continue
+            fi
+            npm publish "$RUNNER_TEMP/packs/$pkg-$version.tgz" --access public --provenance
+          done

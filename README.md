@@ -89,6 +89,18 @@ pnpm verify       # format, lint, types, unit tests, builds and e2e in Chrome
 dev server, in Docker, and behind nginx and Caddy. It needs Docker. CI runs `pnpm verify` and the
 smoke tests on every push and pull request.
 
+## Releasing
+
+`ashlarjs` and `create-ashlarjs` share one version. To release, set it in both
+`package.json` files, commit, and push a matching tag:
+
+```sh
+git tag v0.1.1 && git push origin v0.1.1
+```
+
+The [release workflow](.github/workflows/release.yml) runs the same checks as CI, then publishes
+both packages to npm with provenance through npm trusted publishing. No npm token is stored.
+
 ## License
 
 [MIT](LICENSE)

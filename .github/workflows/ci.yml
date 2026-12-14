@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release.yml runs the same checks before it publishes.
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
