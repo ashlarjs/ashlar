@@ -12,7 +12,8 @@ export default defineConfig({
       // dist/client/404.html, rendered from [...404].tsx.
       notFoundHandling: "404-page",
     },
-    // No custom domain yet: the site lives on workers.dev.
-    workersDev: true,
+    // On AshlarUI's domain until AshlarJS gets its own.
+    domains: ["js.ashlarui.com"],
+    workersDev: false,
   },
 });

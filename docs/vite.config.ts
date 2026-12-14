@@ -14,8 +14,8 @@ export default defineConfig({
     quartzdocs({
       title: "AshlarJS",
       description: "The Solid 2 framework for sites that render on the server and hydrate.",
-      // workers.dev until the site gets its own domain (cloudflare.config.ts).
-      siteUrl: "https://ashlarjs-docs.niskan516-dev.workers.dev",
+      // On AshlarUI's domain until AshlarJS gets its own (cloudflare.config.ts).
+      siteUrl: "https://js.ashlarui.com",
       logo: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M30.6 8.5 9 56h15.5l6.1-13.6z" fill="currentColor"/><path d="M33.4 8.5 55 56H39.5l-6.1-13.6z" fill="currentColor" opacity=".42"/></svg>`,
       links: [
         { title: "Docs", href: "/docs" },

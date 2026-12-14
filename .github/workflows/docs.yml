@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: docs
-      url: https://ashlarjs-docs.niskan516-dev.workers.dev
+      url: https://js.ashlarui.com
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

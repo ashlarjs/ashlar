@@ -42,15 +42,15 @@ pnpm dev
 
 ## Documentation
 
-Read it at **https://ashlarjs-docs.niskan516-dev.workers.dev/docs**. It is an AshlarJS site in
+Read it at **https://js.ashlarui.com/docs**. It is an AshlarJS site in
 [`docs/`](docs/src/routes/docs), deployed on every push to `main`; run it locally with
 `pnpm docs:dev`. Good places to start:
 
-- [Introduction](https://ashlarjs-docs.niskan516-dev.workers.dev/docs)
-- [Installation](https://ashlarjs-docs.niskan516-dev.workers.dev/docs/installation)
-- [Render modes](https://ashlarjs-docs.niskan516-dev.workers.dev/docs/routing/render-modes)
-- [Deploy targets](https://ashlarjs-docs.niskan516-dev.workers.dev/docs/deploy/targets)
-- [Configuration reference](https://ashlarjs-docs.niskan516-dev.workers.dev/docs/reference/configuration)
+- [Introduction](https://js.ashlarui.com/docs)
+- [Installation](https://js.ashlarui.com/docs/installation)
+- [Render modes](https://js.ashlarui.com/docs/routing/render-modes)
+- [Deploy targets](https://js.ashlarui.com/docs/deploy/targets)
+- [Configuration reference](https://js.ashlarui.com/docs/reference/configuration)
 
 ## Repository
 
