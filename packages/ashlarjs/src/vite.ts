@@ -204,26 +204,37 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
     },
   };
 
+  const compiled = mdx({
+    jsx: true,
+    jsxImportSource: "@solidjs/web",
+    providerImportSource: mdxComponents ? MDX_COMPONENTS_ID : "ashlarjs/mdx-components",
+    // Solid wants HTML attribute names (`class`, `tabindex`) and CSS style keys.
+    elementAttributeNameCase: "html",
+    stylePropertyNameCase: "css",
+    remarkPlugins: [
+      remarkFrontmatter,
+      // Tables, strikethrough, task lists and autolinks, as on GitHub.
+      remarkGfm,
+      [remarkMdxFrontmatter, { name: "frontmatter" }],
+      [remarkAshlarHead, { titleTemplate: options.mdx?.titleTemplate }],
+      remarkAshlarToc,
+      ...(options.mdx?.remarkPlugins ?? []),
+    ],
+    rehypePlugins: [rehypeAshlarShiki, ...(options.mdx?.rehypePlugins ?? [])],
+  }) as Plugin;
+  const compile = compiled.transform as (
+    this: unknown,
+    code: string,
+    id: string,
+  ) => ReturnType<Extract<NonNullable<Plugin["transform"]>, (...args: never[]) => unknown>>;
   const mdxPlugin: Plugin = {
+    ...compiled,
     enforce: "pre",
-    ...(mdx({
-      jsx: true,
-      jsxImportSource: "@solidjs/web",
-      providerImportSource: mdxComponents ? MDX_COMPONENTS_ID : "ashlarjs/mdx-components",
-      // Solid wants HTML attribute names (`class`, `tabindex`) and CSS style keys.
-      elementAttributeNameCase: "html",
-      stylePropertyNameCase: "css",
-      remarkPlugins: [
-        remarkFrontmatter,
-        // Tables, strikethrough, task lists and autolinks, as on GitHub.
-        remarkGfm,
-        [remarkMdxFrontmatter, { name: "frontmatter" }],
-        [remarkAshlarHead, { titleTemplate: options.mdx?.titleTemplate }],
-        remarkAshlarToc,
-        ...(options.mdx?.remarkPlugins ?? []),
-      ],
-      rehypePlugins: [rehypeAshlarShiki, ...(options.mdx?.rehypePlugins ?? [])],
-    }) as Plugin),
+    // `import text from "./post.mdx?raw"` asks for the source: leave it to Vite.
+    transform(code, id) {
+      if (/\?(?:.*&)?raw\b/.test(id)) return;
+      return compile.call(this, code, id);
+    },
   };
 
   const userExtensions = options.solid?.extensions ?? [];
