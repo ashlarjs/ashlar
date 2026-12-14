@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # pnpm's version comes from packageManager in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      # postinstall clones the pinned AshlarUI and Quartzdocs sources.
+      - run: pnpm install --frozen-lockfile
+      # Format, lint, types, unit tests, playground and docs builds with their e2e in Chrome.
+      - run: pnpm verify
+
+  smoke:
+    name: New apps on production hosts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Packs ashlarjs and create-ashlarjs, creates node, static and cloudflare apps from the
+      # tarballs, and checks them in vp dev and vp preview, the node app in Docker, and the
+      # static app behind nginx and Caddy.
+      - run: pnpm --filter create-ashlarjs exec node scripts/smoke.ts --prod --all
