@@ -72,8 +72,8 @@ function answer<T>(value: T): Exclude<T, symbol> {
 
 /**
  * The ashlarjs dependency. Run from a checkout of the ashlarjs repo (it sits
- * next to packages/ashlarjs), new apps link to that checkout, because ashlarjs
- * is not on npm yet; otherwise they get the matching npm range.
+ * next to packages/ashlarjs), new apps link to that checkout, so they try the
+ * unreleased code; installed from npm, they get the matching npm range.
  */
 function defaultAshlarSpec(pm: PackageManager, appDir: string) {
   const local = path.join(PACKAGE_ROOT, "../ashlarjs");

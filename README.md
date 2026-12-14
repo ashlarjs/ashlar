@@ -7,7 +7,8 @@ server rendering, prerendered pages and MDX, and builds for a static host, a Nod
 Cloudflare Workers. It does not wrap Solid in its own runtime: a page is a Solid component, a
 route is a `@solidjs/router` route, and the server is Solid's own start mode.
 
-> **Status:** 0.1, not yet published to npm. The API can still change between releases.
+> **Status:** 0.1, [on npm](https://www.npmjs.com/package/ashlarjs). The API can still change between
+> releases.
 
 ## What you get
 
@@ -29,24 +30,13 @@ route is a `@solidjs/router` route, and the server is Solid's own start mode.
 
 ## Try it
 
-Until it is on npm, create an app from a clone of this repository. `create-ashlarjs` links the
-app to the clone's `ashlarjs`:
-
 ```sh
-git clone https://github.com/ashlarjs/ashlar.git
-cd ashlar
-pnpm install
-node packages/create-ashlarjs/src/index.ts ../my-app
-cd ../my-app
+pnpm create ashlarjs my-app
+cd my-app
 pnpm dev
 ```
 
-Once AshlarJS is published, this will be:
-
-```sh
-pnpm create ashlarjs my-app
-```
-
+`npm create ashlarjs@latest`, `bun create ashlarjs` and `yarn create ashlarjs` work too.
 `create-ashlarjs` needs Node 22.18 or later. It asks where the app will run (`--deploy node`,
 `static` or `cloudflare`) and works with pnpm, npm, bun and yarn.
 
@@ -83,6 +73,13 @@ pnpm install
 pnpm dev          # playground
 pnpm docs:dev     # documentation site
 pnpm verify       # format, lint, types, unit tests, builds and e2e in Chrome
+```
+
+To try unreleased changes in a new app, run `create-ashlarjs` from the clone. It links the app to
+the clone's `ashlarjs`:
+
+```sh
+node packages/create-ashlarjs/src/index.ts ../my-app
 ```
 
 `pnpm smoke:prod` packs both packages, creates new apps from the tarballs and checks them in the
