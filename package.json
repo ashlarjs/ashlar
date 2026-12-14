@@ -14,7 +14,8 @@
     "docs:build": "pnpm --filter @ashlarjs/docs build",
     "docs:e2e": "pnpm --filter @ashlarjs/docs e2e",
     "verify": "pnpm check && pnpm typecheck && pnpm build && pnpm e2e && pnpm docs:build && pnpm docs:e2e",
-    "smoke:create": "pnpm --filter create-ashlarjs smoke"
+    "smoke:create": "pnpm --filter create-ashlarjs smoke",
+    "smoke:packed": "pnpm --filter create-ashlarjs smoke:packed"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

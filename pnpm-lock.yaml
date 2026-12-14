@@ -238,6 +238,9 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: ^2.0.3
         version: 2.0.3(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(workerd@1.20261208.1)
+      '@solidjs/compiler':
+        specifier: ^2.0.4
+        version: 2.0.4
       '@solidjs/meta':
         specifier: ^2.0.0
         version: 2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
@@ -275,6 +278,9 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.8
+      playwright-core:
+        specifier: ^1.66.0
+        version: 1.66.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

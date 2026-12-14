@@ -7,6 +7,7 @@
   },
   "files": [
     "assets",
+    "dist",
     "src",
     "styles"
   ],
@@ -27,7 +28,89 @@
     "./content": "./src/content.ts",
     "./slug": "./src/slug.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "ashlar": "./dist/cli.js"
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "solid": "./dist/index.js",
+        "node": "./dist/server/index.js",
+        "worker": "./dist/server/index.js",
+        "workerd": "./dist/server/index.js",
+        "default": "./dist/browser/index.js"
+      },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "./prerender": {
+        "types": "./dist/prerender.d.ts",
+        "default": "./dist/prerender.js"
+      },
+      "./endpoints": {
+        "types": "./dist/endpoints.d.ts",
+        "default": "./dist/endpoints.js"
+      },
+      "./redirects": {
+        "types": "./dist/redirects.d.ts",
+        "default": "./dist/redirects.js"
+      },
+      "./client-setup": {
+        "types": "./dist/client-setup.d.ts",
+        "default": "./dist/client-setup.js"
+      },
+      "./mdx-components": {
+        "types": "./dist/mdx-components.d.ts",
+        "solid": "./dist/mdx-components.jsx",
+        "node": "./dist/server/mdx-components.js",
+        "worker": "./dist/server/mdx-components.js",
+        "workerd": "./dist/server/mdx-components.js",
+        "default": "./dist/browser/mdx-components.js"
+      },
+      "./route": {
+        "types": "./dist/route.d.ts",
+        "default": "./dist/route.js"
+      },
+      "./mdx-head": {
+        "types": "./dist/mdx-head.d.ts",
+        "solid": "./dist/mdx-head.jsx",
+        "node": "./dist/server/mdx-head.js",
+        "worker": "./dist/server/mdx-head.js",
+        "workerd": "./dist/server/mdx-head.js",
+        "default": "./dist/browser/mdx-head.js"
+      },
+      "./styles/shiki.css": "./styles/shiki.css",
+      "./i18n": {
+        "types": "./dist/i18n.d.ts",
+        "solid": "./dist/i18n.jsx",
+        "node": "./dist/server/i18n.js",
+        "worker": "./dist/server/i18n.js",
+        "workerd": "./dist/server/i18n.js",
+        "default": "./dist/browser/i18n.js"
+      },
+      "./pwa": {
+        "types": "./dist/pwa.d.ts",
+        "solid": "./dist/pwa.jsx",
+        "node": "./dist/server/pwa.js",
+        "worker": "./dist/server/pwa.js",
+        "workerd": "./dist/server/pwa.js",
+        "default": "./dist/browser/pwa.js"
+      },
+      "./content": {
+        "types": "./dist/content.d.ts",
+        "default": "./dist/content.js"
+      },
+      "./slug": {
+        "types": "./dist/slug.d.ts",
+        "default": "./dist/slug.js"
+      }
+    }
+  },
   "scripts": {
+    "build": "node scripts/build.ts",
+    "prepack": "node scripts/build.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
@@ -40,6 +123,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
+    "@solidjs/compiler": "^2.0.4",
     "@solidjs/meta": "^2.0.0",
     "@solidjs/router": "2.0.1",
     "@solidjs/vite-plugin": "^3.0.1",

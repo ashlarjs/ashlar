@@ -7,19 +7,28 @@
     "create-ashlarjs": "./src/index.ts"
   },
   "files": [
-    "src",
+    "dist",
     "templates"
   ],
   "type": "module",
+  "publishConfig": {
+    "bin": {
+      "create-ashlarjs": "./dist/index.js"
+    }
+  },
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepack": "pnpm build",
     "typecheck": "tsc --noEmit -p .",
-    "smoke": "node scripts/smoke.ts"
+    "smoke": "node scripts/smoke.ts",
+    "smoke:packed": "node scripts/smoke.ts --packed"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "playwright-core": "^1.66.0",
     "typescript": "^7.0.2",
     "vite-plus": "^1.10.0"
   },
