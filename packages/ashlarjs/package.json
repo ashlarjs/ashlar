@@ -1,7 +1,13 @@
 {
   "name": "ashlarjs",
   "version": "0.1.0",
+  "bugs": "https://github.com/ashlarjs/ashlar/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashlarjs/ashlar.git",
+    "directory": "packages/ashlarjs"
+  },
   "bin": {
     "ashlar": "./src/cli.ts"
   },
