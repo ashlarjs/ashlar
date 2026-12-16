@@ -192,8 +192,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       quartzdocs:
-        specifier: ^0.1.1
-        version: 0.1.1(5479caef601f3dce5d8ff7f1037e1ecd)
+        specifier: ^0.1.2
+        version: 0.1.2(5479caef601f3dce5d8ff7f1037e1ecd)
       solid-js:
         specifier: ^2.0.5
         version: 2.0.5
@@ -2058,8 +2058,8 @@ packages:
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
 
-  ashlarjs@0.1.0:
-    resolution: {integrity: sha512-trjQLODR8IWQn9XUCRGPqCbfXVP4xP88SRXviwaar+5XlllSBr/H2S6LSJ2ybJ9JvSiVlkcM/t48xn1iqvf1fA==}
+  ashlarjs@0.1.1:
+    resolution: {integrity: sha512-Be3ORDoLL60F2kDPAlxM1WxzsLcebkFWNrVthfnTl5rXK6gX97fd758FRB29HCG2dUFVEj7HN5dOpUo1IO/BLA==}
     engines: {node: '>=22.13'}
     hasBin: true
     peerDependencies:
@@ -2749,8 +2749,8 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  quartzdocs@0.1.1:
-    resolution: {integrity: sha512-HeBMmUaohoZiggOF1R0Jim1nbWCki4skpNgC7Wfy5HfG6CGl3yjUmErBzoIp6rDEYy8e2iSuJP/Ia+S7f9tcWg==}
+  quartzdocs@0.1.2:
+    resolution: {integrity: sha512-8Vz2anKUp8LQevpwhzY8wFeP1rIOJGda48juFHnLvg5Zti5JBxKgrxSPCUICPklulXi8T+XcuEoeGmZCTHYMRg==}
     hasBin: true
     peerDependencies:
       '@solidjs/meta': ^2.0.0
@@ -4500,7 +4500,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  ashlarjs@0.1.0(@cloudflare/vite-plugin@2.0.3(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(workerd@1.20261208.1))(@solidjs/meta@2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.5))(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(solid-js@2.0.5)(typescript@7.0.2)(yaml@2.9.1))(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rollup@4.71.0)(solid-js@2.0.5)(supports-color@10.2.2)(vite-plus@1.10.0(@types/node@22.20.8)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)):
+  ashlarjs@0.1.1(@cloudflare/vite-plugin@2.0.3(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(workerd@1.20261208.1))(@solidjs/meta@2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.5))(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(solid-js@2.0.5)(typescript@7.0.2)(yaml@2.9.1))(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rollup@4.71.0)(solid-js@2.0.5)(supports-color@10.2.2)(vite-plus@1.10.0(@types/node@22.20.8)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)):
     dependencies:
       '@mdx-js/rollup': 3.1.1(rollup@4.71.0)(supports-color@10.2.2)
       '@solidjs/meta': 2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
@@ -5524,7 +5524,7 @@ snapshots:
 
   property-information@7.2.0: {}
 
-  quartzdocs@0.1.1(5479caef601f3dce5d8ff7f1037e1ecd):
+  quartzdocs@0.1.2(5479caef601f3dce5d8ff7f1037e1ecd):
     dependencies:
       '@fontsource-variable/geist-mono': 5.3.1
       '@fontsource-variable/inter': 5.3.2
@@ -5535,7 +5535,7 @@ snapshots:
       '@solidjs/router': 2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.5)
       '@solidjs/web': 2.0.5(solid-js@2.0.5)
       '@tailwindcss/vite': 4.3.5(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))
-      ashlarjs: 0.1.0(@cloudflare/vite-plugin@2.0.3(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(workerd@1.20261208.1))(@solidjs/meta@2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.5))(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(solid-js@2.0.5)(typescript@7.0.2)(yaml@2.9.1))(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rollup@4.71.0)(solid-js@2.0.5)(supports-color@10.2.2)(vite-plus@1.10.0(@types/node@22.20.8)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))
+      ashlarjs: 0.1.1(@cloudflare/vite-plugin@2.0.3(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(workerd@1.20261208.1))(@solidjs/meta@2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.5))(@solidjs/vite-plugin@3.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(solid-js@2.0.5)(typescript@7.0.2)(yaml@2.9.1))(@solidjs/web@2.0.5(solid-js@2.0.5))(filesystem-routing@0.5.0(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(rollup@4.71.0)(solid-js@2.0.5)(supports-color@10.2.2)(vite-plus@1.10.0(@types/node@22.20.8)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       motion: 14.13.0
