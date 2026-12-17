@@ -192,8 +192,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       quartzdocs:
-        specifier: ^0.1.3
-        version: 0.1.3(5479caef601f3dce5d8ff7f1037e1ecd)
+        specifier: ^0.3.0
+        version: 0.3.0(5479caef601f3dce5d8ff7f1037e1ecd)
       solid-js:
         specifier: ^2.0.5
         version: 2.0.5
@@ -2749,8 +2749,8 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  quartzdocs@0.1.3:
-    resolution: {integrity: sha512-mrGRTWQZ1keDGwVm4SiC21ok/9IevfFD0P4h0gOLVwJTniV+WKXH2teOHJXKblDQaAElC2PFnMW37NT5WgX9uw==}
+  quartzdocs@0.3.0:
+    resolution: {integrity: sha512-2d9gJ2z/GoN0jb+SnzH10t8kCjjNJFizDtBfypHKZE3s6u5j4FaCmg0I7HmAUxFihAxzVN3aM00OysWI+r+nZA==}
     hasBin: true
     peerDependencies:
       '@solidjs/meta': ^2.0.0
@@ -5524,7 +5524,7 @@ snapshots:
 
   property-information@7.2.0: {}
 
-  quartzdocs@0.1.3(5479caef601f3dce5d8ff7f1037e1ecd):
+  quartzdocs@0.3.0(5479caef601f3dce5d8ff7f1037e1ecd):
     dependencies:
       '@fontsource-variable/geist-mono': 5.3.1
       '@fontsource-variable/inter': 5.3.2
