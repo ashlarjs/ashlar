@@ -364,7 +364,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
       vite-plus:
-        specifier: ^1.10.0
+        specifier: 1.10.0
         version: 1.10.0(@types/node@22.20.8)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
 
 packages:

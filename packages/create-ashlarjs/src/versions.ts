@@ -14,7 +14,11 @@ export const DEV_DEPENDENCIES = {
   "@solidjs/vite-plugin": "^3.0.1",
   "@types/node": "^22.0.0",
   typescript: "^7.0.2",
-  "vite-plus": "^1.10.0",
+  // Exact, never a range: each vite-plus release is built against one vite-plus-core, and
+  // TOOLCHAIN_OVERRIDES pins `vite` to that core. A newer vite-plus beside an older core puts
+  // two rolldown builds in one app, and the Cloudflare build fails ("created by rolldown 1.4.0,
+  // but this build runs on rolldown 1.5.0"). Move both together.
+  "vite-plus": "1.10.0",
 };
 
 export const CLOUDFLARE_DEV_DEPENDENCIES = {
@@ -24,7 +28,8 @@ export const CLOUDFLARE_DEV_DEPENDENCIES = {
 
 /**
  * Vite+ replaces `vite` (and `vitest`) everywhere in the tree with its own
- * core, so plugins that depend on `vite` share one instance with `vp`.
+ * core, so plugins that depend on `vite` share one instance with `vp`. The core
+ * must be the one DEV_DEPENDENCIES' vite-plus release was built against.
  */
 export const TOOLCHAIN_OVERRIDES = {
   vite: "npm:@voidzero-dev/vite-plus-core@8.4.2000",
