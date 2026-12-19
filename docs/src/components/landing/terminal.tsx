@@ -28,12 +28,12 @@ export function Terminal(props: {
 }): JSX.Element {
   return (
     <div
-      class={`overflow-hidden rounded-2xl bg-card ${props.flat ? "ring-1 ring-[var(--landing-divider)]" : "shadow-[var(--landing-raised)]"} ${props.class ?? ""}`}
+      class={`overflow-hidden rounded-xl ${props.flat ? "bg-well" : "bg-surface shadow-raised"} ${props.class ?? ""}`}
     >
-      <div class="flex h-9 items-center gap-2 border-b border-[var(--landing-divider)] px-4">
-        <span class="size-2.5 rounded-full bg-[var(--landing-divider)]" />
-        <span class="size-2.5 rounded-full bg-[var(--landing-divider)]" />
-        <span class="size-2.5 rounded-full bg-[var(--landing-divider)]" />
+      <div class="flex h-9 items-center gap-2 border-b border-border-subtle px-4">
+        <span class="size-2.5 rounded-full bg-border-strong" />
+        <span class="size-2.5 rounded-full bg-border-strong" />
+        <span class="size-2.5 rounded-full bg-border-strong" />
         <span class="ml-2 text-ui-sm text-muted-foreground">{props.title}</span>
       </div>
       <pre class="overflow-x-auto px-1 py-3 font-mono text-[0.75rem] leading-[1.6]">

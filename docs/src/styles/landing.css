@@ -1,22 +1,12 @@
 /*
- * Landing-page surfaces. Built on the AshlarUI tokens from quartzdocs/styles.css; only the home
- * page imports this file. Dark mode uses crisp hairline borders with zero drop shadows.
+ * Landing-page overrides. Only the home page imports this file; surfaces and elevation come from
+ * the AshlarUI borderless-first tokens in quartzdocs/styles.css.
  */
-:root {
-  --landing-ring: 0 0 0 1px oklch(10% 0 0 / 0.08);
-  --landing-raised: var(--landing-ring), 0 1px 2px oklch(0% 0 0 / 0.04);
-  --landing-float: var(--landing-ring), 0 8px 24px -8px oklch(0% 0 0 / 0.08);
-  --landing-divider: oklch(10% 0 0 / 0.08);
-}
 
-.dark {
-  --landing-ring: 0 0 0 1px oklch(98.5% 0 0 / 0.09);
-  --landing-raised: var(--landing-ring);
-  --landing-float: var(--landing-ring);
-  --landing-divider: oklch(98.5% 0 0 / 0.09);
-}
-
-/* The light behind the product stage dissolves on every side instead of ending at an edge. */
-.landing-glow {
-  mask-image: radial-gradient(60% 70% at 50% 45%, #000 30%, transparent 100%);
+/* Keep the unscrolled transparent header legible over the dark orbital hero in both themes. */
+[data-site-header][data-transparent]:not([data-scrolled]) {
+  --foreground: #f8fafc;
+  --muted-foreground: rgb(248 250 252 / 0.78);
+  --fill-hover: rgb(255 255 255 / 0.12);
+  color: var(--foreground);
 }
