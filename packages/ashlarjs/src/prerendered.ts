@@ -1,4 +1,4 @@
-// Serves the pages `ashlar build` prerendered, on the node target's server.
+// Serves the pages `ashlar build` prerendered, on the node and bun targets' servers.
 //
 // Solid's Node server (`dist/server/node.js`) serves files in `dist/client`, but
 // a page URL such as `/guide` names a folder there, so it would render
@@ -43,7 +43,7 @@ async function locate() {
 }
 
 /**
- * Middleware for the node target: `GET /guide` answers with
+ * Middleware for the node and bun targets: `GET /guide` answers with
  * `dist/client/guide/index.html` when `ashlar build` wrote one.
  */
 export function createPrerenderedHandler(base = "/") {

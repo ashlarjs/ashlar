@@ -1,6 +1,6 @@
 ---
 title: Deploy targets
-description: Build for a static host, a Node server or Cloudflare Workers.
+description: Build for a static host, a Node or Bun server, or Cloudflare Workers.
 order: 1
 ---
 
@@ -81,7 +81,38 @@ docker run -p 3000:3000 my-app
 ```
 
 Behind nginx or Caddy, proxy every request to the server. `dist/server/server.js` also exports
-`handleRequest`, a fetch handler, for hosts that call one directly.
+`handleRequest`, a Web-standard fetch handler (`Request` in, `Response` out), for hosts that call
+one directly, such as Deno (`Deno.serve(handleRequest)`).
+
+## `bun`
+
+The same server as `node`, on `Bun.serve` instead of `node:http`. `ashlar build` writes
+`dist/server/bun.js` next to `server.js`. Start it with:
+
+```sh
+bun dist/server/bun.js
+```
+
+It reads `PORT` (default `3000`) and `HOST`, and behaves like the node server: files from
+`dist/client` (hashed assets cached as immutable), prerendered pages, then everything else
+rendered on request. Deploy `node_modules` (production dependencies) next to `dist`.
+
+The build itself still runs on Node, since Vite+ needs it. `create-ashlarjs --deploy bun` writes a
+`start` script and a `Dockerfile` that builds on Node and runs on the `oven/bun` image.
+
+To add your own routes or options, import the handler instead of running the file:
+
+```ts
+import { fetch } from "./dist/server/bun.js";
+
+Bun.serve({
+  port: 8080,
+  fetch(request) {
+    if (new URL(request.url).pathname === "/healthz") return new Response("ok");
+    return fetch(request);
+  },
+});
+```
 
 ## `cloudflare`
 
@@ -119,11 +150,11 @@ ashlar build && cf deploy --prebuilt
 
 ## Comparing them
 
-|                           | `static`              | `node`     | `cloudflare`                |
-| ------------------------- | --------------------- | ---------- | --------------------------- |
-| Prerendered pages         | ✓                     | ✓          | ✓                           |
-| Pages rendered on request |                       | ✓          | ✓                           |
-| Endpoints on request      |                       | ✓          | ✓                           |
-| Server functions          |                       | ✓          | ✓                           |
-| Redirects                 | `_redirects` and HTML | middleware | middleware and `_redirects` |
-| `.tsx` page default       | `ssg`                 | `ssr`      | `ssr`                       |
+|                           | `static`              | `node` / `bun` | `cloudflare`                |
+| ------------------------- | --------------------- | -------------- | --------------------------- |
+| Prerendered pages         | ✓                     | ✓              | ✓                           |
+| Pages rendered on request |                       | ✓              | ✓                           |
+| Endpoints on request      |                       | ✓              | ✓                           |
+| Server functions          |                       | ✓              | ✓                           |
+| Redirects                 | `_redirects` and HTML | middleware     | middleware and `_redirects` |
+| `.tsx` page default       | `ssg`                 | `ssr`          | `ssr`                       |

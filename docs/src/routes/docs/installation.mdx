@@ -29,6 +29,7 @@ with the `deploy` option.
 | Target       | Output                                                                         |
 | ------------ | ------------------------------------------------------------------------------ |
 | `node`       | `dist/server/server.js`, a fetch handler for any Node host, plus `dist/client` |
+| `bun`        | The same server on `Bun.serve`: `bun dist/server/bun.js`                       |
 | `static`     | Only `dist/client`: every page prerendered, plus `404.html` and redirect files |
 | `cloudflare` | A Worker that serves prerendered pages as assets and renders the rest          |
 

@@ -26,7 +26,8 @@ const VERSION = (
 ).version;
 
 const DEPLOYS: { value: Deploy; label: string; hint: string }[] = [
-  { value: "node", label: "Node server", hint: "any host that runs Node, Bun or Deno" },
+  { value: "node", label: "Node server", hint: "any host that runs Node" },
+  { value: "bun", label: "Bun server", hint: "the same server on Bun.serve" },
   { value: "static", label: "Static site", hint: "every page prerendered, no server" },
   { value: "cloudflare", label: "Cloudflare Workers", hint: "one Worker plus static assets" },
 ];
@@ -44,7 +45,7 @@ function help() {
     create-ashlarjs ${dim("[dir] [options]")}
 
   ${bold("Options")}
-    --deploy <target>   ${dim("node (default), static or cloudflare")}
+    --deploy <target>   ${dim("node (default), bun, static or cloudflare")}
     --pm <name>         ${dim("pnpm, npm, bun or yarn (default: the one running this)")}
     --no-install        ${dim("skip installing dependencies")}
     --no-git            ${dim("skip git init")}
@@ -127,7 +128,7 @@ async function main() {
   if (values.version) return console.log(VERSION);
   if (positionals.length > 1) fail(`Unexpected argument ${bold(positionals[1]!)}.`);
   if (values.deploy && !DEPLOYS.some((d) => d.value === values.deploy))
-    fail(`Unknown deploy target ${bold(values.deploy)}. Use node, static or cloudflare.`);
+    fail(`Unknown deploy target ${bold(values.deploy)}. Use node, bun, static or cloudflare.`);
   if (values.pm && !PMS.includes(values.pm as PackageManager))
     fail(`Unknown package manager ${bold(values.pm)}. Use pnpm, npm, bun or yarn.`);
 

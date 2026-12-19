@@ -24,22 +24,22 @@ export default defineConfig({
 
 ## Options
 
-| Option              | Default  |                                                                                                                                       |
-| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy`            | `"node"` | `"node"`, `"static"` or `"cloudflare"`: where the app runs. See [Deploy targets](/docs/deploy/targets). `ASHLAR_DEPLOY` overrides it. |
-| `siteUrl`           |          | The canonical origin, such as `"https://example.com"`, for hreflang links and sitemaps.                                               |
-| `redirects`         |          | Source pattern to destination. See [Redirects](/docs/routing/redirects).                                                              |
-| `pwa`               |          | `{ manifest, ... }` for Web App Manifest, Service Worker precaching and offline support. See [PWA & offline](/docs/deploy/pwa).       |
-| `i18n`              |          | `{ locales, defaultLocale }` for locale-prefixed URLs. See [Internationalization](/docs/content/i18n).                                |
-| `mdx.titleTemplate` |          | The `<title>` of MDX pages, with `%s` for the frontmatter `title`.                                                                    |
-| `mdx.components`    |          | A module whose `components` export MDX pages render with. See [MDX](/docs/content/mdx#components-for-markdown).                       |
-| `mdx.remarkPlugins` |          | Added after the built-in remark plugins.                                                                                              |
-| `mdx.rehypePlugins` |          | Added after the built-in rehype plugins.                                                                                              |
-| `ssr`               | `true`   | Streaming server rendering. `false` sends a client-rendered shell; prerendered pages hydrate either way.                              |
-| `devLog`            | `true`   | Log each page and endpoint request in `vp dev`.                                                                                       |
-| `routes`            |          | `filesystem-routing` options, such as `dir` to read routes from another folder than `src/routes`.                                     |
-| `start`             |          | Start-mode options for `@solidjs/vite-plugin`. `middleware` and `clientSetup` run after AshlarJS's own.                               |
-| `solid`             |          | Any other `@solidjs/vite-plugin` options.                                                                                             |
+| Option              | Default  |                                                                                                                                                |
+| ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy`            | `"node"` | `"node"`, `"bun"`, `"static"` or `"cloudflare"`: where the app runs. See [Deploy targets](/docs/deploy/targets). `ASHLAR_DEPLOY` overrides it. |
+| `siteUrl`           |          | The canonical origin, such as `"https://example.com"`, for hreflang links and sitemaps.                                                        |
+| `redirects`         |          | Source pattern to destination. See [Redirects](/docs/routing/redirects).                                                                       |
+| `pwa`               |          | `{ manifest, ... }` for Web App Manifest, Service Worker precaching and offline support. See [PWA & offline](/docs/deploy/pwa).                |
+| `i18n`              |          | `{ locales, defaultLocale }` for locale-prefixed URLs. See [Internationalization](/docs/content/i18n).                                         |
+| `mdx.titleTemplate` |          | The `<title>` of MDX pages, with `%s` for the frontmatter `title`.                                                                             |
+| `mdx.components`    |          | A module whose `components` export MDX pages render with. See [MDX](/docs/content/mdx#components-for-markdown).                                |
+| `mdx.remarkPlugins` |          | Added after the built-in remark plugins.                                                                                                       |
+| `mdx.rehypePlugins` |          | Added after the built-in rehype plugins.                                                                                                       |
+| `ssr`               | `true`   | Streaming server rendering. `false` sends a client-rendered shell; prerendered pages hydrate either way.                                       |
+| `devLog`            | `true`   | Log each page and endpoint request in `vp dev`.                                                                                                |
+| `routes`            |          | `filesystem-routing` options, such as `dir` to read routes from another folder than `src/routes`.                                              |
+| `start`             |          | Start-mode options for `@solidjs/vite-plugin`. `middleware` and `clientSetup` run after AshlarJS's own.                                        |
+| `solid`             |          | Any other `@solidjs/vite-plugin` options.                                                                                                      |
 
 ## What it sets up
 

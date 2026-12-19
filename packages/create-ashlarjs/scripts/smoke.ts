@@ -3,13 +3,13 @@
 // workspace, linked to this checkout's ashlarjs.
 //
 //   node scripts/smoke.ts            node + static
-//   node scripts/smoke.ts --all      also cloudflare (builds a Worker; deploys nothing)
+//   node scripts/smoke.ts --all      also bun and cloudflare (builds a Worker; deploys nothing)
 //   node scripts/smoke.ts --packed   install from `pnpm pack` tarballs instead of a link,
 //                                    as from a registry: the app is created by the packed
 //                                    create-ashlarjs and depends on the packed ashlarjs.
 //                                    Implies --e2e.
 //   node scripts/smoke.ts --prod     also run the production builds as a host would, in
-//                                    Docker: the node app from its generated Dockerfile,
+//                                    Docker: the node and bun apps from their Dockerfiles,
 //                                    the static app behind nginx and behind Caddy. Checks
 //                                    pages, hydration, prerendered files and 404s in
 //                                    Chrome. Implies --packed; needs a Docker daemon.
@@ -263,7 +263,9 @@ async function browserChecks(browser: Browser, label: string, url: string, title
 }
 
 const browser = e2e ? await chromium.launch({ channel: "chrome", headless: true }) : null;
-const targets: Deploy[] = args.has("--all") ? ["node", "static", "cloudflare"] : ["node", "static"];
+const targets: Deploy[] = args.has("--all")
+  ? ["node", "bun", "static", "cloudflare"]
+  : ["node", "static"];
 let port = 4710;
 for (const deploy of targets) {
   const name = `smoke-${deploy}`;
@@ -311,6 +313,11 @@ for (const deploy of targets) {
   const html = fs.existsSync(home) ? fs.readFileSync(home, "utf8") : "";
   check(`${deploy}: / prerendered with the title`, html.includes(title));
   check(`${deploy}: /about prerendered`, fs.existsSync(path.join(client, "about/index.html")));
+  if (deploy === "bun")
+    check(
+      `${deploy}: dist/server/bun.js written`,
+      fs.existsSync(path.join(dir, "dist/server/bun.js")),
+    );
   if (deploy === "static")
     check(`${deploy}: 404.html written`, fs.existsSync(path.join(client, "404.html")));
 
@@ -327,7 +334,7 @@ for (const deploy of targets) {
     }
   }
 
-  if (browser && prod && deploy === "node") {
+  if (browser && prod && (deploy === "node" || deploy === "bun")) {
     const image = `ashlar-smoke-${deploy}`;
     const built = run("docker", ["build", "-t", image, "."], dir);
     check(`${deploy}: docker build`, built.ok, built.ok ? "" : built.output.slice(-1500));

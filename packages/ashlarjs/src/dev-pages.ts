@@ -434,7 +434,7 @@ function projectPanel(ctx: PageContext) {
 
 function builtIn(ctx: PageContext) {
   const deploy = ctx.options.deploy;
-  const targets = (["node", "static", "cloudflare"] as const)
+  const targets = (["node", "bun", "static", "cloudflare"] as const)
     .map((t) => `<span class="chip${t === deploy ? " on" : ""}">${t}</span>`)
     .join("");
   const cells: Array<[visual: string, title: string, text: string]> = [
@@ -463,7 +463,7 @@ function builtIn(ctx: PageContext) {
       "Redirects",
       "From config or a route, as _redirects or middleware.",
     ],
-    [targets, "Deploy targets", "Node, a static host, or a Cloudflare Worker."],
+    [targets, "Deploy targets", "Node, Bun, a static host, or a Cloudflare Worker."],
     [
       `<span>paths.<span class="dim">docs</span>(<span class="dim">slug</span>)</span>`,
       "Typed links",

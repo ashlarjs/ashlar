@@ -1,6 +1,6 @@
 ---
 name: ashlarjs
-description: Build web apps and sites with AshlarJS on Solid 2: file routes, ssg()/ssr() render modes, endpoints, MDX, i18n, and static/Node/Cloudflare deploy targets.
+description: Build web apps and sites with AshlarJS on Solid 2: file routes, ssg()/ssr() render modes, endpoints, MDX, i18n, and static/Node/Bun/Cloudflare deploy targets.
 ---
 
 # AshlarJS (Solid 2)
@@ -19,7 +19,7 @@ Any docs page as Markdown: append `.md` to its URL (e.g. `https://js.ashlarui.co
 
 ## Project layout
 
-- `vite.config.ts`: uses `ashlar({ deploy: "static" | "node" | "cloudflare" })` from `ashlarjs/vite` with `defineConfig` from `vite-plus`.
+- `vite.config.ts`: uses `ashlar({ deploy: "static" | "node" | "bun" | "cloudflare" })` from `ashlarjs/vite` with `defineConfig` from `vite-plus`.
 - `src/Document.tsx`: HTML shell with `<HydrationScript />` from `@solidjs/web`.
 - `src/App.tsx`: wraps `<Router>` from `./router` with `<AshlarRuntime />` from `ashlarjs` and `<Loading>`.
 - `src/router.ts`: exports typed `Router` and `paths`.

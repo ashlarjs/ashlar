@@ -20,11 +20,12 @@ route is a `@solidjs/router` route, and the server is Solid's own start mode.
   **content API**.
 - **PWA support:** a Web App Manifest and a service worker with a revisioned precache, generated
   by the build.
-- **Three deploy targets** from one app:
+- **Four deploy targets** from one app:
 
   | Target       | Output                                                        |
   | ------------ | ------------------------------------------------------------- |
   | `node`       | `node dist/server/node.js`, with a generated `Dockerfile`     |
+  | `bun`        | `bun dist/server/bun.js`, with a generated `Dockerfile`       |
   | `static`     | `dist/client` for any static host, including nginx and Caddy |
   | `cloudflare` | a Worker, deployed with `cf deploy --prebuilt`               |
 

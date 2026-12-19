@@ -10,7 +10,7 @@ import {
   TOOLCHAIN_OVERRIDES,
 } from "./versions.ts";
 
-export type Deploy = "node" | "static" | "cloudflare";
+export type Deploy = "node" | "bun" | "static" | "cloudflare";
 export type PackageManager = "pnpm" | "npm" | "bun" | "yarn";
 
 export type ScaffoldOptions = {
@@ -94,6 +94,7 @@ function packageJson(o: ScaffoldOptions) {
   };
   if (cloudflare) scripts.deploy = "ashlar build && cf deploy --prebuilt";
   if (o.deploy === "node") scripts.start = "node dist/server/node.js";
+  if (o.deploy === "bun") scripts.start = "bun dist/server/bun.js";
 
   const pkg: Record<string, unknown> = {
     name: o.name,
@@ -187,9 +188,16 @@ const DOCKER_PM: Record<
   },
 };
 
-/** A two-stage image for the node target: build with every dependency, run with production ones. */
+/**
+ * A two-stage image for the server targets: build with every dependency on Node
+ * (the Vite+ toolchain), run with production ones on Node or Bun.
+ */
 function dockerfile(o: ScaffoldOptions) {
   const pm = DOCKER_PM[o.pm];
+  const run =
+    o.deploy === "bun"
+      ? { image: "oven/bun:1-slim", bin: "bun" }
+      : { image: "node:24-slim", bin: "node" };
   return [
     "# Build: every dependency, then `ashlar build`, then drop the dev dependencies.",
     "FROM node:24-slim AS build",
@@ -199,14 +207,14 @@ function dockerfile(o: ScaffoldOptions) {
     `RUN ${pm.install} && ${pm.build} && ${pm.prune}`,
     "",
     "# Run: the build output and production dependencies only.",
-    "FROM node:24-slim",
+    `FROM ${run.image}`,
     "WORKDIR /app",
     "ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000",
     "COPY --from=build /app/package.json ./",
     "COPY --from=build /app/node_modules ./node_modules",
     "COPY --from=build /app/dist ./dist",
     "EXPOSE 3000",
-    'CMD ["node", "dist/server/node.js"]',
+    `CMD ["${run.bin}", "dist/server/${run.bin}.js"]`,
     "",
   ].join("\n");
 }
@@ -258,7 +266,7 @@ export function scaffold(o: ScaffoldOptions): string[] {
   write("vite.config.ts", viteConfig(o));
   if (o.pm === "pnpm") write("pnpm-workspace.yaml", pnpmWorkspace(o));
   if (o.deploy === "cloudflare") write("cloudflare.config.ts", cloudflareConfig(o));
-  if (o.deploy === "node") {
+  if (o.deploy === "node" || o.deploy === "bun") {
     write("Dockerfile", dockerfile(o));
     write(".dockerignore", DOCKERIGNORE);
   }

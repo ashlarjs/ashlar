@@ -9,6 +9,8 @@
     "build": "ashlar build",
     "build:cf": "ASHLAR_DEPLOY=cloudflare ashlar build",
     "build:static": "ASHLAR_DEPLOY=static ashlar build",
+    "build:bun": "ASHLAR_DEPLOY=bun ashlar build",
+    "start:bun": "PORT=4517 bun dist/server/bun.js",
     "preview": "vp preview",
     "preview:cf": "ASHLAR_DEPLOY=cloudflare vp preview",
     "check": "vp check",

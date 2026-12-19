@@ -132,6 +132,11 @@ const TARGETS = [
     body: "The default. Prerendered pages are files; the rest streams from dist/server/node.js.",
   },
   {
+    name: "Bun",
+    config: `deploy: "bun"`,
+    body: "The same server on Bun.serve. Run dist/server/bun.js; no adapter in between.",
+  },
+  {
     name: "Cloudflare",
     config: `deploy: "cloudflare"`,
     body: "A Worker. Prerendered pages are static assets; the rest runs Solid's handler.",
@@ -412,9 +417,9 @@ export default function Home() {
         <Band>
           <Heading
             title="Deploy anywhere"
-            lede="The same app builds for three kinds of host. One option picks the target."
+            lede="The same app builds for four kinds of host. One option picks the target."
           />
-          <div class="grid gap-px border-t border-[var(--landing-divider)] bg-[var(--landing-divider)] md:grid-cols-3">
+          <div class="grid gap-px border-t border-[var(--landing-divider)] bg-[var(--landing-divider)] md:grid-cols-2 xl:grid-cols-4">
             <For each={TARGETS}>
               {(t) => (
                 <div class="flex flex-col gap-4 bg-background p-6 sm:p-8">

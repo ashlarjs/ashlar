@@ -12,7 +12,7 @@ import {
   type NormalizedPwaConfig,
 } from "./pwa-core.ts";
 import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
-import { SCAN_ENV, type DeployTarget } from "./deploy.ts";
+import { isServerTarget, SCAN_ENV, type DeployTarget } from "./deploy.ts";
 import {
   isDynamicRedirect,
   redirectPage,
@@ -426,7 +426,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   const redirects = [...configRedirects, ...pageRedirects].sort(
     (a, b) => Number(isDynamicRedirect(a.from)) - Number(isDynamicRedirect(b.from)),
   );
-  if (deploy !== "node" && redirects.length > 0) {
+  if (!isServerTarget(deploy) && redirects.length > 0) {
     const staticCount = redirects.filter((r) => !isDynamicRedirect(r.from)).length;
     if (
       staticCount > MAX_STATIC_REDIRECTS ||
@@ -477,7 +477,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     fs.writeFileSync(swTarget, swBody, "utf8");
     fileSizes.set(swUrl, Buffer.byteLength(swBody, "utf8"));
 
-    if (deploy !== "node") {
+    if (!isServerTarget(deploy)) {
       const headersFile = path.join(clientDir, "_headers");
       const own = fs.existsSync(headersFile)
         ? fs.readFileSync(headersFile, "utf8").trimEnd() + "\n\n"

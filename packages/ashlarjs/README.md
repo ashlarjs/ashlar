@@ -26,8 +26,8 @@ pnpm create ashlarjs my-app
 - **MDX** with frontmatter, a table of contents and build-time syntax highlighting.
 - **Redirects, i18n** (locale-prefixed URLs) and a **content API**.
 - **PWA support:** a Web App Manifest and a service worker with a revisioned precache.
-- **Three deploy targets:** `node` (`node dist/server/node.js`), `static` (`dist/client` for any
-  static host) and `cloudflare` (a Worker).
+- **Four deploy targets:** `node` (`node dist/server/node.js`), `bun` (`bun dist/server/bun.js`),
+  `static` (`dist/client` for any static host) and `cloudflare` (a Worker).
 
 ## In a project
 
