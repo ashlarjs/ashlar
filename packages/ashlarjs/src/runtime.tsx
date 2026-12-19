@@ -1,7 +1,7 @@
 import { useNavigate } from "@solidjs/router";
 import { isServer } from "@solidjs/web";
 import { createEffect, onHydrationEnd } from "solid-js";
-import { useLocale } from "./i18n.tsx";
+import { adoptSavedLocale, useLocale } from "./i18n.tsx";
 import { registerPwa } from "./pwa.tsx";
 
 const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
@@ -14,7 +14,8 @@ const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
  * - marks `<html data-ashlar-hydrated>` (handy for tests and tooling), and
  * - moves an SSG page from its build-time URL back to the visitor's real URL
  *   (query string + hash) as a replace navigation without scrolling.
- * It also keeps `<html lang>` in sync across client navigations (i18n).
+ * It also keeps `<html lang>` in sync across client navigations (i18n), and with the `cookie`
+ * or `localStorage` strategy switches to the reader's saved language once hydration ends.
  *
  * The component creates the same reactive graph on server and client (no
  * early return on the server): extra client-only computations would shift
@@ -30,6 +31,7 @@ export function AshlarRuntime() {
     // Registers a callback only; creates no reactive node.
     onHydrationEnd(() => {
       document.documentElement.setAttribute("data-ashlar-hydrated", "");
+      adoptSavedLocale();
       void registerPwa();
       const w = window as unknown as Record<string, unknown>;
       const restore = w[RESTORE_KEY];

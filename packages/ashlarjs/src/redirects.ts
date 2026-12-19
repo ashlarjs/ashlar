@@ -1,4 +1,4 @@
-import { localizePath, type I18nConfig } from "./i18n-core.ts";
+import { isPrefixed, localizePath, type I18nConfig } from "./i18n-core.ts";
 
 export type RedirectStatus = 301 | 302 | 303 | 307 | 308;
 
@@ -51,7 +51,7 @@ export function normalizeRedirects(
     const status = (typeof target === "string" ? 301 : (target.status ?? 301)) as RedirectStatus;
     validate(from, to, status);
     out.push({ from, to, status });
-    if (!i18n) continue;
+    if (!i18n || !isPrefixed(i18n)) continue;
     for (const locale of i18n.locales) {
       if (locale === i18n.defaultLocale) continue;
       out.push({

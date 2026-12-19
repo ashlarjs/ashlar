@@ -45,9 +45,10 @@ export type AshlarViteOptions = {
     titleTemplate?: string;
   };
   /**
-   * Locale-prefixed URLs: the default locale has no prefix (`/docs/x`), others
-   * do (`/ja/docs/x`). Spread `localeRouting()` from `ashlarjs/i18n` into
-   * `createRouter`; `ashlar build` prerenders every SSG page per locale.
+   * Locales. By default the locale is in the URL: the default locale has no prefix (`/docs/x`),
+   * others do (`/ja/docs/x`). Spread `localeRouting()` from `ashlarjs/i18n` into `createRouter`;
+   * `ashlar build` prerenders every SSG page per locale. For an app, `strategy: "cookie"` (or
+   * `"localStorage"`) keeps URLs as they are and `setLocale()` switches the language.
    */
   i18n?: I18nConfig;
   /** Canonical origin, e.g. `https://ashlarui.com` (hreflang, sitemap helpers). */

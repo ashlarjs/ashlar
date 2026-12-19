@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createBuilder, createServer, type InlineConfig } from "vite-plus";
-import { localizePath, type I18nConfig } from "./i18n-core.ts";
+import { isPrefixed, localizePath, type I18nConfig } from "./i18n-core.ts";
 import {
   collectPrecacheUrls,
   generateServiceWorker,
@@ -312,7 +312,8 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
   // Endpoints stay unprefixed.
   const baseOf = new Map<string, string>();
   for (const base of pages) {
-    if (!i18n) baseOf.set(base, base);
+    // App strategies (cookie, localStorage) keep one URL per page: the language is chosen at runtime.
+    if (!i18n || !isPrefixed(i18n)) baseOf.set(base, base);
     else for (const locale of i18n.locales) baseOf.set(localizePath(base, locale, i18n), base);
   }
   const pageStats = new Map<string, { bytes: number; copies: number }>();
@@ -384,7 +385,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
 
   // Static hosts serve the nearest 404.html (Cloudflare, Netlify, GitHub Pages); one per locale.
   if (deploy === "static" && hasCatchAll) {
-    const locales = i18n ? i18n.locales : [null];
+    const locales = i18n && isPrefixed(i18n) ? i18n.locales : [null];
     for (const locale of locales) {
       const url = locale && i18n ? localizePath(NOT_FOUND_PROBE, locale, i18n) : NOT_FOUND_PROBE;
       const dir = url.slice(0, -NOT_FOUND_PROBE.length);

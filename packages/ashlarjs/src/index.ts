@@ -16,6 +16,7 @@ export {
   localeRouting,
   localizePath,
   LocaleAlternates,
+  setLocale,
   useLocale,
   useLocalePath,
   type I18nConfig,

@@ -51,6 +51,7 @@ Any docs page as Markdown: append `.md` to its URL (e.g. `https://js.ashlarui.co
 
 - Locales go in `ashlar({ i18n: { locales, defaultLocale } })`; spread `localeRouting()` into the router. The default locale has no URL prefix.
 - Links: `const lp = useLocalePath(); lp(paths.docs())`. Current locale: `useLocale()` (an accessor).
+- Apps (signed-in consoles, tools) that keep one URL per page: `i18n: { locales, defaultLocale, strategy: "cookie" }` (or `"localStorage"`), and switch with `setLocale("en")` from `ashlarjs/i18n`. `useLocale()`, `useT()` and `<html lang>` follow it; keep `<html lang={documentLocale()}>`. Prefer `"cookie"` with a server: SSR pages arrive in the chosen language; prerendered pages and `"localStorage"` show `defaultLocale` until hydration. Never hand-roll a locale signal plus localStorage next to `defineMessages`.
 - Words: one `defineMessages(en, { ja: () => import("./messages/ja"), "zh-hant": zhHant })` in `src/messages.ts`, then `const t = messages.useT(); t("nav.docs")`, `t("greeting", { name })`. Built on `@solid-primitives/i18n`; never hand-roll `messages[locale()].key` lookups.
 - Lazy locales must be plain data (strings, `{{ name }}` templates, arrays): the server sends them for hydration and functions can't be serialized. Put a `<Loading>` around a layout that calls `t`.
 - AshlarUI component words: wrap the app (inside the router) in AshlarUI's `<LocaleProvider locale={useLocale()()} messages={…}>`, importing its locale files statically.
