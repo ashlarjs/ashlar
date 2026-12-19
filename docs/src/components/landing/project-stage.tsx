@@ -117,9 +117,9 @@ export function ProjectStage(): JSX.Element {
   const file = () => FILES.find((f) => f.path === selected()) ?? FILES[0];
 
   return (
-    <div class="overflow-hidden rounded-2xl bg-card shadow-[var(--landing-float)]">
+    <div class="overflow-hidden rounded-2xl bg-surface shadow-raised">
       {/* Compact editor tab strip */}
-      <div class="flex items-center justify-between gap-2 border-b border-[var(--landing-divider)] px-2">
+      <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-2">
         <div
           role="tablist"
           aria-label="Sample project routes"
@@ -161,7 +161,7 @@ export function ProjectStage(): JSX.Element {
           class="rounded-none bg-transparent py-1 dark:bg-transparent"
         />
 
-        <div class="flex flex-col justify-between border-t border-[var(--landing-divider)] bg-background/40 p-4 font-mono text-[0.75rem] leading-[1.6] sm:p-5 lg:border-t-0 lg:border-l">
+        <div class="flex flex-col justify-between border-t border-border-subtle bg-well/60 p-4 font-mono text-[0.75rem] leading-[1.6] sm:p-5 lg:border-t-0 lg:border-l">
           <div class="flex flex-col">
             <div class="mb-2.5 flex items-center justify-between gap-2">
               <span>
@@ -224,7 +224,7 @@ export function ProjectStage(): JSX.Element {
             </div>
           </div>
 
-          <div class="mt-3 flex items-center justify-between gap-2 border-t border-[var(--landing-divider)] pt-2.5 text-[0.6875rem]">
+          <div class="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-[0.6875rem]">
             <span class="whitespace-pre text-muted-foreground">○ static λ server ◇ file</span>
             <span>
               <span class="text-success-text">✓</span>{" "}

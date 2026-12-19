@@ -235,8 +235,7 @@ const FOOTER = [
 const heading =
   "text-2xl font-semibold leading-[1.08] tracking-[-0.035em] text-balance sm:text-3xl lg:text-[2.4rem]";
 const rail = "mx-auto max-w-7xl px-5 sm:px-8 lg:px-12";
-const card =
-  "flex min-w-0 flex-col gap-5 rounded-2xl bg-card p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-7";
+const card = "flex min-w-0 flex-col gap-5 rounded-2xl bg-surface p-6 shadow-raised sm:p-7";
 
 function ArrowRight(props: { class?: string }): JSX.Element {
   return (
@@ -307,8 +306,8 @@ export default function Home() {
           <div class="sticky top-0 h-svh overflow-clip [--foreground:#f8fafc] [--muted-foreground:rgb(248_250_252/0.82)] [text-shadow:0_1px_14px_rgb(0_0_0/0.5)]">
             <div aria-hidden="true" class="pointer-events-none absolute inset-0">
               <Eclipse
-                preset="lunar"
-                shape="dome"
+                preset="flare"
+                shape="dune"
                 scrim={0.45}
                 interactive={false}
                 maxPixels={4_000_000}
@@ -403,7 +402,7 @@ export default function Home() {
           <div
             aria-label="Interactive project stage"
             role="region"
-            class="relative z-10 -mt-[max(0px,calc(100svh-39rem))] rounded-t-[2rem] border-t border-border/60 bg-canvas shadow-[0_-24px_60px_-20px_rgb(0_0_0/0.35)]"
+            class="relative z-10 -mt-[max(0px,calc(100svh-39rem))] rounded-t-[2rem] bg-canvas shadow-[0_-24px_60px_-20px_rgb(0_0_0/0.35)]"
           >
             <div class={rail + " pt-8 pb-14 lg:pb-20"}>
               <ProjectStage />
@@ -414,7 +413,7 @@ export default function Home() {
         {/* Feature strip */}
         <section
           aria-label="Included capabilities"
-          class="border-y border-border/60 bg-canvas py-5"
+          class="border-t border-border-subtle bg-canvas py-5"
         >
           <div class={rail + " flex flex-wrap items-center justify-between gap-x-6 gap-y-3"}>
             <span class="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
@@ -425,7 +424,7 @@ export default function Home() {
                 {([label, href]) => (
                   <a
                     href={href}
-                    class="inline-flex items-center rounded-full bg-card px-3 py-1 text-ui-sm font-medium text-foreground/85 shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-colors hover:bg-secondary hover:text-foreground focus-key:focus-underline"
+                    class="inline-flex items-center rounded-full bg-surface px-3.5 py-1 text-ui-sm font-medium text-foreground/85 shadow-raised outline-none transition-colors hover:bg-secondary hover:text-foreground focus-key:focus-underline"
                   >
                     {label}
                   </a>
@@ -436,7 +435,7 @@ export default function Home() {
         </section>
 
         {/* What you write */}
-        <section aria-labelledby="routes" class="border-t border-border/70">
+        <section aria-labelledby="routes" class="border-t border-border-subtle">
           <div class={rail + " py-18 lg:py-24"}>
             <SectionHeading
               id="routes"
@@ -466,7 +465,7 @@ export default function Home() {
         </section>
 
         {/* Errors and config */}
-        <section aria-labelledby="dx" class="border-t border-border/70">
+        <section aria-labelledby="dx" class="border-t border-border-subtle">
           <div class={rail + " py-18 lg:py-24"}>
             <SectionHeading
               id="dx"
@@ -485,7 +484,7 @@ export default function Home() {
                     frame.
                   </p>
                 </div>
-                <Terminal title="Terminal" lines={ERROR_LINES} class="flex-1" />
+                <Terminal title="Terminal" lines={ERROR_LINES} flat class="flex-1" />
               </div>
               <div class={card}>
                 <div class="flex flex-col gap-1.5">
@@ -508,7 +507,7 @@ export default function Home() {
         </section>
 
         {/* Foundation */}
-        <section aria-labelledby="foundation" class="border-t border-border/70">
+        <section aria-labelledby="foundation" class="border-t border-border-subtle">
           <div class={rail + " py-18 lg:py-24"}>
             <SectionHeading
               id="foundation"
@@ -519,7 +518,7 @@ export default function Home() {
             <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <For each={FOUNDATION}>
                 {(f) => (
-                  <div class="flex flex-col gap-3 rounded-2xl bg-card p-6 shadow-[inset_0_0_0_1px_var(--border)]">
+                  <div class="flex flex-col gap-3 rounded-2xl bg-surface p-6 shadow-raised">
                     <span class="text-base font-semibold tracking-tight">{f.name}</span>
                     <code class="w-fit rounded-md bg-secondary px-2 py-0.5 font-mono text-[0.75rem] text-info-text">
                       {f.pkg}
@@ -535,7 +534,7 @@ export default function Home() {
         </section>
 
         {/* Deploy */}
-        <section aria-labelledby="deploy" class="border-t border-border/70">
+        <section aria-labelledby="deploy" class="border-t border-border-subtle">
           <div class={rail + " py-18 lg:py-24"}>
             <SectionHeading
               id="deploy"
@@ -546,7 +545,7 @@ export default function Home() {
             <div class="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <For each={TARGETS}>
                 {(t) => (
-                  <div class="flex flex-col gap-4 rounded-2xl bg-card p-6 shadow-[inset_0_0_0_1px_var(--border)]">
+                  <div class="flex flex-col gap-4 rounded-2xl bg-surface p-6 shadow-raised">
                     <span class="text-xl font-semibold tracking-[-0.025em]">{t.name}</span>
                     <code class="w-fit rounded-lg bg-secondary px-2.5 py-1 font-mono text-[0.75rem] text-foreground/90">
                       {t.config}
@@ -562,9 +561,9 @@ export default function Home() {
         </section>
 
         {/* Agents */}
-        <section aria-labelledby="agents" class="border-t border-border/70">
+        <section aria-labelledby="agents" class="border-t border-border-subtle">
           <div class={rail + " py-18 lg:py-24"}>
-            <div class="rounded-2xl bg-card p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8 lg:p-10">
+            <div class="rounded-2xl bg-surface p-6 shadow-raised sm:p-8 lg:p-10">
               <div class="grid gap-8 lg:grid-cols-[1fr_1.25fr] lg:items-center">
                 <div class="flex flex-col gap-5">
                   <div>
@@ -578,7 +577,7 @@ export default function Home() {
                       The docs ship as Markdown, so an agent reads them the way you wrote them.
                     </p>
                   </div>
-                  <ul class="flex flex-col divide-y divide-border/70 text-ui">
+                  <ul class="flex flex-col divide-y divide-border-subtle text-ui">
                     <li class="flex flex-col gap-1 py-3">
                       <a
                         href="/llms.txt"
@@ -610,8 +609,8 @@ export default function Home() {
                   </ul>
                 </div>
 
-                <div class="flex flex-col overflow-hidden rounded-xl bg-surface shadow-[inset_0_0_0_1px_var(--border)]">
-                  <div class="flex h-9 items-center justify-between border-b border-border/70 px-3.5 text-ui-sm text-muted-foreground">
+                <div class="flex flex-col overflow-hidden rounded-xl bg-well">
+                  <div class="flex h-9 items-center justify-between border-b border-border-subtle px-3.5 text-ui-sm text-muted-foreground">
                     <span>A prompt that works</span>
                     <CodeCopyButton value={AGENT_PROMPT} label="Copy the agent prompt" />
                   </div>
@@ -625,7 +624,7 @@ export default function Home() {
         </section>
 
         {/* Open source */}
-        <section aria-labelledby="open-source" class="border-t border-border/70">
+        <section aria-labelledby="open-source" class="border-t border-border-subtle">
           <div class={rail + " py-18 lg:py-24"}>
             <SectionHeading
               id="open-source"
@@ -638,7 +637,7 @@ export default function Home() {
                 {(o) => (
                   <a
                     href={o.href}
-                    class="group flex flex-col gap-3 rounded-2xl bg-card p-6 shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-colors hover:bg-secondary/60 focus-key:focus-underline"
+                    class="group flex flex-col gap-3 rounded-2xl bg-surface p-6 shadow-raised outline-none transition-colors hover:bg-secondary/60 focus-key:focus-underline"
                   >
                     <div class="flex items-center justify-between gap-3">
                       <span class="text-base font-semibold tracking-tight">{o.title}</span>
@@ -658,9 +657,9 @@ export default function Home() {
         </section>
 
         {/* Close */}
-        <section aria-labelledby="start" class="border-t border-border/70">
+        <section aria-labelledby="start" class="border-t border-border-subtle">
           <div class={rail + " py-20 lg:py-28"}>
-            <div class="mx-auto flex max-w-4xl flex-col items-center rounded-2xl bg-card px-6 py-14 text-center shadow-[inset_0_0_0_1px_var(--border)] sm:px-12 sm:py-16">
+            <div class="mx-auto flex max-w-4xl flex-col items-center rounded-2xl bg-surface px-6 py-14 text-center shadow-raised sm:px-12 sm:py-16">
               <Mark svg={config.logo} class="mb-5 size-7 text-foreground" />
               <h2 id="start" class={heading}>
                 Start building with AshlarJS
@@ -691,7 +690,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer class="border-t border-border/70 bg-canvas">
+      <footer class="border-t border-border-subtle bg-canvas">
         <div class={rail + " grid gap-10 pt-14 pb-10 md:grid-cols-[1.5fr_repeat(3,1fr)]"}>
           <div class="flex flex-col gap-2">
             <span class="inline-flex items-center gap-2 text-base font-semibold tracking-[-0.02em]">
@@ -719,7 +718,7 @@ export default function Home() {
               </div>
             )}
           </For>
-          <div class="border-t border-border/60 pt-6 text-ui-sm text-muted-foreground md:col-span-4">
+          <div class="border-t border-border-subtle pt-6 text-ui-sm text-muted-foreground md:col-span-4">
             MIT licensed. Version {VERSION}.
           </div>
         </div>

@@ -1,20 +1,7 @@
 /*
- * Landing-page surfaces. Built on the AshlarUI tokens from quartzdocs/styles.css; only the home
- * page imports this file.
+ * Landing-page overrides. Only the home page imports this file; surfaces and elevation come from
+ * the AshlarUI borderless-first tokens in quartzdocs/styles.css.
  */
-:root {
-  --landing-ring: 0 0 0 1px oklch(10% 0 0 / 0.08);
-  --landing-raised: var(--landing-ring), 0 1px 2px oklch(0% 0 0 / 0.04);
-  --landing-float: var(--landing-ring), 0 12px 32px -12px oklch(0% 0 0 / 0.14);
-  --landing-divider: oklch(10% 0 0 / 0.08);
-}
-
-.dark {
-  --landing-ring: 0 0 0 1px oklch(98.5% 0 0 / 0.09);
-  --landing-raised: var(--landing-ring);
-  --landing-float: var(--landing-ring), 0 18px 40px -16px oklch(0% 0 0 / 0.55);
-  --landing-divider: oklch(98.5% 0 0 / 0.09);
-}
 
 /* Keep the unscrolled transparent header legible over the dark orbital hero in both themes. */
 [data-site-header][data-transparent]:not([data-scrolled]) {
