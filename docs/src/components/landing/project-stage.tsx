@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { CodeBlock } from "quartzdocs";
 import { createSignal, For } from "solid-js";
+import { VERSION } from "../../version.ts";
 
 /*
  * The hero's product stage: a sample project's src/routes as compact editor tabs, the selected
@@ -167,7 +168,7 @@ export function ProjectStage(): JSX.Element {
                 <span class="text-muted-foreground">$ </span>
                 <span class="text-foreground">ashlar build</span>
               </span>
-              <span class="text-[0.6875rem] text-muted-foreground">v0.1.1</span>
+              <span class="text-[0.6875rem] text-muted-foreground">v{VERSION}</span>
             </div>
 
             <div class="text-foreground/90">

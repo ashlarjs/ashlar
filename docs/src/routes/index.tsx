@@ -8,6 +8,7 @@ import { Aurora } from "../components/aurora.tsx";
 import { ProjectStage } from "../components/landing/project-stage.tsx";
 import { Terminal, type Line } from "../components/landing/terminal.tsx";
 import "../styles/landing.css";
+import { VERSION } from "../version.ts";
 
 export const route = defineFileRoute("/", { info: ssg() });
 
@@ -189,7 +190,7 @@ const OPEN = [
   },
   {
     title: "npm",
-    meta: "ashlarjs 0.1.1",
+    meta: `ashlarjs ${VERSION}`,
     body: "The framework and its scaffolder, published from tagged releases.",
     href: "https://www.npmjs.com/package/ashlarjs",
   },
@@ -296,7 +297,7 @@ export default function Home() {
                 href="https://github.com/ashlarjs/ashlar/releases"
                 class="flex h-7 items-center gap-2 rounded-full bg-background/60 px-3 text-ui-sm text-muted-foreground shadow-[var(--landing-raised)] backdrop-blur outline-none hover:text-foreground focus-key:focus-underline"
               >
-                <span class="font-medium text-foreground">AshlarJS 0.1.1</span>
+                <span class="font-medium text-foreground">AshlarJS {VERSION}</span>
                 <span>is on npm</span>
               </a>
               <h1 class="text-5xl leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-7xl">
@@ -565,7 +566,7 @@ export default function Home() {
             )}
           </For>
           <div class="text-ui-sm text-muted-foreground md:col-span-4">
-            MIT licensed. Version 0.1.1.
+            MIT licensed. Version {VERSION}.
           </div>
         </div>
       </footer>
