@@ -117,7 +117,7 @@ export function ProjectStage(): JSX.Element {
   const file = () => FILES.find((f) => f.path === selected()) ?? FILES[0];
 
   return (
-    <div class="overflow-hidden rounded-xl bg-card shadow-[var(--landing-float)]">
+    <div class="overflow-hidden rounded-2xl bg-card shadow-[var(--landing-float)]">
       {/* Compact editor tab strip */}
       <div class="flex items-center justify-between gap-2 border-b border-[var(--landing-divider)] px-2">
         <div
