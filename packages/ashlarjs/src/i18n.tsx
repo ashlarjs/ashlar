@@ -118,7 +118,7 @@ export type Messages<M extends primitives.BaseRecordDict> = {
  *   // src/messages.ts
  *   export const en = { nav: { docs: "Docs" }, greeting: "Hello, {{ name }}" };
  *   export const messages = defineMessages(en, {
- *     ja: () => import("./messages/ja").then((m) => m.ja),  // loaded on first use
+ *     ja: () => import(`./messages/ja`).then((m) => m.ja),  // loaded on first use
  *     "zh-hant": zhHant,                                     // bundled
  *   });
  *

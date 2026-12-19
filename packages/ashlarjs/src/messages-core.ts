@@ -17,7 +17,7 @@ export type DeepPartial<T> = {
         : T[K];
 };
 
-/** One locale's messages: an object, or a function that loads one (`() => import("./ja")`). */
+/** One locale's messages: an object, or a function that loads one with a dynamic import. */
 export type MessagesSource<M> =
   | DeepPartial<M>
   | (() => Promise<DeepPartial<M> | { default: DeepPartial<M> }>);
@@ -59,7 +59,7 @@ export function createMessageStore<M>(base: M, locales: Record<string, MessagesS
     let promise = pending.get(locale);
     if (!promise) {
       promise = source().then((mod) => {
-        // A module namespace (`import("./ja")`) has a null prototype, so check for `default` directly.
+        // A dynamic import gives a module namespace, which has a null prototype, so check for `default` directly.
         const dict = (
           mod && typeof mod === "object" && "default" in mod && isPlain(mod.default)
             ? mod.default
