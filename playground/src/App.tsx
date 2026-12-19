@@ -3,7 +3,7 @@ import { Button } from "@ashlar-ui/ui/components/button";
 import { Title } from "@solidjs/meta";
 import { useIsRouting, useLocation } from "@solidjs/router";
 import { AshlarRuntime } from "ashlarjs";
-import { i18n, LocaleAlternates, useLocale, useLocalePath } from "ashlarjs/i18n";
+import { i18n, LocaleAlternates, setLocale, useLocale, useLocalePath } from "ashlarjs/i18n";
 import { createSignal, For, Loading, type ParentProps } from "solid-js";
 import { LOCALE_LABELS, messages } from "./i18n/messages";
 import { paths, Router } from "./router";
@@ -84,16 +84,29 @@ function RootLayout(props: ParentProps) {
 
         <nav class="mb-3 flex flex-wrap gap-1 px-1" aria-label={t("language")}>
           <For each={i18n?.locales ?? []}>
-            {(code) => (
-              <a
-                href={lp(location.pathname + location.search, code)}
-                hreflang={code}
-                data-testid={`lang-${code}`}
-                class={`rounded-lg px-2 py-1 text-ui-2xs transition hover:bg-secondary ${code === locale() ? "bg-secondary font-medium text-foreground" : "text-muted-foreground"}`}
-              >
-                {LOCALE_LABELS[code]}
-              </a>
-            )}
+            {(code) =>
+              // With the cookie / localStorage strategy the language is a choice, not a URL.
+              i18n?.strategy && i18n.strategy !== "prefix" ? (
+                <button
+                  type="button"
+                  onClick={() => setLocale(code)}
+                  aria-pressed={code === locale() ? "true" : "false"}
+                  data-testid={`lang-${code}`}
+                  class={`rounded-lg px-2 py-1 text-ui-2xs transition hover:bg-secondary ${code === locale() ? "bg-secondary font-medium text-foreground" : "text-muted-foreground"}`}
+                >
+                  {LOCALE_LABELS[code]}
+                </button>
+              ) : (
+                <a
+                  href={lp(location.pathname + location.search, code)}
+                  hreflang={code}
+                  data-testid={`lang-${code}`}
+                  class={`rounded-lg px-2 py-1 text-ui-2xs transition hover:bg-secondary ${code === locale() ? "bg-secondary font-medium text-foreground" : "text-muted-foreground"}`}
+                >
+                  {LOCALE_LABELS[code]}
+                </a>
+              )
+            }
           </For>
         </nav>
         <div class="surface-card p-3.5">

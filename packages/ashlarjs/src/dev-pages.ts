@@ -416,10 +416,11 @@ function projectPanel(ctx: PageContext) {
       .join("")}${rest > 0 ? `<div class="empty">+${rest} more in the overview</div>` : ""}</div>`;
   };
   const i18n = options.i18n;
+  const prefixed = (i18n?.strategy ?? "prefix") === "prefix";
   const locales = i18n
     ? i18n.locales.map(
         (l) =>
-          `<div class="item"><span>${l === i18n.defaultLocale ? "/" : `/${esc(l)}`}</span><span class="tag">${esc(l)}${l === i18n.defaultLocale ? " · default" : ""}</span></div>`,
+          `<div class="item"><span>${!prefixed ? esc(i18n.strategy ?? "") : l === i18n.defaultLocale ? "/" : `/${esc(l)}`}</span><span class="tag">${esc(l)}${l === i18n.defaultLocale ? " · default" : ""}</span></div>`,
       )
     : [
         `<div class="empty">One locale. Add <code>i18n</code> to <code>ashlar()</code> for more.</div>`,
@@ -570,7 +571,8 @@ export function overviewPage(ctx: PageContext): string {
     [
       "Locales",
       i18n
-        ? i18n.locales.map((l) => (l === i18n.defaultLocale ? `${l} (default)` : l)).join(", ")
+        ? i18n.locales.map((l) => (l === i18n.defaultLocale ? `${l} (default)` : l)).join(", ") +
+          ((i18n.strategy ?? "prefix") === "prefix" ? "" : ` · ${i18n.strategy}`)
         : "none",
     ],
     ["Site URL", options.siteUrl ?? "not set"],

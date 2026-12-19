@@ -1,11 +1,14 @@
 ---
 title: Internationalization
-description: Locale-prefixed URLs, translated messages, localized links and hreflang alternates.
+description: Locale-prefixed URLs or a saved language choice for apps, translated messages, localized links and hreflang alternates.
 order: 3
 ---
 
 AshlarJS routes a site in several languages through one set of files. The default locale has
 no prefix (`/docs/routing`); the others do (`/ja/docs/routing`).
+
+An app, such as a signed-in console, usually wants the opposite: the same URLs in every
+language, and the reader's choice remembered. See [Apps: a saved choice](#apps-a-saved-choice).
 
 ## Setup
 
@@ -115,8 +118,8 @@ holds a function.
 
 | Method                        |                                                                      |
 | ----------------------------- | -------------------------------------------------------------------- |
-| `messages.useT()`             | A translator for the URL's locale. Call it in a component.           |
-| `messages.useMessages()`      | The URL locale's messages as an object accessor.                     |
+| `messages.useT()`             | A translator for the active locale. Call it in a component.          |
+| `messages.useMessages()`      | The active locale's messages as an object accessor.                  |
 | `messages.translatorFor(loc)` | A promise of a translator for one locale, for loaders and endpoints. |
 | `messages.messagesFor(loc)`   | One locale's messages, or a promise of them for a lazy locale.       |
 | `messages.preload(locales?)`  | Loads lazy locales now.                                              |
@@ -137,6 +140,52 @@ const locale = useLocale();
 </LocaleProvider>;
 ```
 
+## Apps: a saved choice
+
+Set `strategy` to keep URLs free of locales. The language is the reader's choice, saved in this
+browser, and `setLocale()` switches it in place: no navigation, no reload, page state kept.
+
+```ts
+ashlar({
+  i18n: { locales: ["zh-HK", "en"], defaultLocale: "zh-HK", strategy: "cookie" },
+});
+```
+
+```tsx
+import { setLocale, useLocale } from "ashlarjs/i18n";
+
+const locale = useLocale();
+<button onClick={() => setLocale("en")} aria-pressed={locale() === "en" ? "true" : "false"}>
+  English
+</button>;
+```
+
+`useLocale()`, `messages.useT()`, `documentLocale()` and `<html lang>` all follow the choice.
+Everything in [Messages](#messages) works the same, lazy locales included. Keep
+`<html lang={documentLocale()}>` in `src/Document.tsx`: the browser starts from the language the
+server rendered, so hydration matches the HTML.
+
+| `strategy`       | Saved in             | Server-rendered pages         | Prerendered pages           |
+| ---------------- | -------------------- | ----------------------------- | --------------------------- |
+| `"prefix"`       | The URL (default)    | The URL's locale              | One copy per locale         |
+| `"cookie"`       | A cookie, for a year | Arrive in the chosen language | Default locale, then switch |
+| `"localStorage"` | localStorage         | Default locale, then switch   | Default locale, then switch |
+
+"Then switch" means the page renders in `defaultLocale` and changes to the saved language as
+soon as it hydrates, which can show the default for a moment. With the cookie strategy, pages
+rendered on each request have no such flash, so prefer it for apps with a server (`deploy: "node"`,
+`"bun"` or `"cloudflare"`). If a CDN caches those pages, vary the cache on the cookie.
+
+With no saved choice, the closest language the browser asks for wins: `Accept-Language` on the
+server (cookie strategy) and `navigator.languages` in the browser. `en-GB` picks `en`, `zh-TW`
+picks the first `zh-…` locale. Set `detect: false` to start everyone in `defaultLocale`. `key`
+renames the cookie or localStorage entry (default `"locale"`).
+
+With an app strategy there are no per-locale URLs: `localeRouting()` is empty,
+`useLocalePath()` returns paths as given, `<LocaleAlternates />` renders nothing, and builds
+prerender each page once. `setLocale()` does nothing with the prefix strategy; link to
+`useLocalePath()(path, locale)` there instead.
+
 ## Alternates
 
 `<LocaleAlternates />` writes a `<link rel="alternate" hreflang>` for every locale, plus
@@ -145,7 +194,7 @@ URLs.
 
 ## Builds
 
-`ashlar build` prerenders every `ssg()` page once per locale, and writes a `404.html` per locale
+With the prefix strategy, `ashlar build` prerenders every `ssg()` page once per locale, and writes a `404.html` per locale
 for static hosts. [Redirects](/docs/routing/redirects) apply under every locale prefix too.
 
 ## Helpers outside components
@@ -154,3 +203,4 @@ for static hosts. [Redirects](/docs/routing/redirects) apply under every locale 
 | ------------------------------------ | -------------------------------------------------------------------- |
 | `extractLocale(pathname, config)`    | Splits `/ja/docs/x` into `{ locale: "ja", pathname: "/docs/x" }`.    |
 | `localizePath(path, locale, config)` | Puts a path, with or without a prefix, query or hash, into a locale. |
+| `matchLocale(requested, locales)`    | The configured locale closest to a list of language tags, or none.   |

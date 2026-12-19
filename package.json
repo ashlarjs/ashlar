@@ -10,11 +10,12 @@
     "check": "pnpm -r exec vp check",
     "typecheck": "pnpm -r typecheck",
     "e2e": "pnpm --filter @ashlarjs/playground e2e",
+    "e2e:app": "pnpm --filter @ashlarjs/playground e2e:cookie && pnpm --filter @ashlarjs/playground e2e:localstorage",
     "docs:dev": "pnpm --filter @ashlarjs/docs dev",
     "docs:build": "pnpm --filter @ashlarjs/docs build",
     "docs:e2e": "pnpm --filter @ashlarjs/docs e2e",
     "test": "pnpm -r --if-present test",
-    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm e2e && pnpm docs:build && pnpm docs:e2e",
+    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm e2e && pnpm e2e:app && pnpm docs:build && pnpm docs:e2e",
     "smoke:create": "pnpm --filter create-ashlarjs smoke",
     "smoke:packed": "pnpm --filter create-ashlarjs smoke:packed",
     "smoke:prod": "pnpm --filter create-ashlarjs smoke:prod"

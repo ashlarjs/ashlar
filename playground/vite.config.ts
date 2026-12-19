@@ -5,11 +5,13 @@ import { defineConfig } from "vite-plus";
 import { ashlarUiPackages } from "./ashlar-ui.ts";
 
 const ashlarPackages = ashlarUiPackages();
+// ASHLAR_I18N=cookie or localStorage builds the app strategies (scripts/e2e-app.mjs).
+const strategy = (process.env.ASHLAR_I18N ?? "prefix") as "prefix" | "cookie" | "localStorage";
 
 export default defineConfig({
   plugins: [
     ashlar({
-      i18n: { locales: ["en", "zh-hant", "ja"], defaultLocale: "en" },
+      i18n: { locales: ["en", "zh-hant", "ja"], defaultLocale: "en", strategy },
       siteUrl: "https://ashlarjs.dev",
       redirects: {
         "/docs/btn": "/docs/button",

@@ -5,16 +5,122 @@ import { Link } from "@solidjs/meta";
 import { useLocation } from "@solidjs/router";
 import { getRequestEvent, isServer } from "@solidjs/web";
 import * as primitives from "@solid-primitives/i18n";
-import { createMemo, DEV, For, type Accessor } from "solid-js";
+import { createMemo, createSignal, DEV, For, type Accessor } from "solid-js";
 import config from "virtual:ashlarjs/config";
-import { extractLocale, localizePath, type I18nConfig } from "./i18n-core.ts";
+import {
+  extractLocale,
+  isPrefixed,
+  localeKey,
+  localizePath,
+  matchLocale,
+  readCookie,
+  requestLocale,
+  type I18nConfig,
+} from "./i18n-core.ts";
 import { createMessageStore, type MessagesSource } from "./messages-core.ts";
 
-export { extractLocale, localizePath, type I18nConfig } from "./i18n-core.ts";
+export {
+  extractLocale,
+  localizePath,
+  matchLocale,
+  type I18nConfig,
+  type LocaleStrategy,
+} from "./i18n-core.ts";
 export { mergeMessages, type DeepPartial, type MessagesSource } from "./messages-core.ts";
 
 /** The i18n config passed to `ashlar({ i18n })`, or `null`. */
 export const i18n: I18nConfig | null = config.i18n;
+
+// ── App strategies (`cookie`, `localStorage`): the locale is the reader's choice, not in the URL ──
+
+const app = i18n && !isPrefixed(i18n) ? i18n : null;
+const YEAR = 60 * 60 * 24 * 365;
+
+/** On the server, each request's locale, read once from its cookie and Accept-Language. */
+const perRequest = new WeakMap<Request, string>();
+function serverLocale(config: I18nConfig): string {
+  const request = getRequestEvent()?.request;
+  if (!request) return config.defaultLocale;
+  let locale = perRequest.get(request);
+  if (!locale) perRequest.set(request, (locale = requestLocale(config, request.headers)));
+  return locale;
+}
+
+/** The choice saved in this browser, if any. */
+function savedLocale(config: I18nConfig): string | undefined {
+  try {
+    const raw =
+      config.strategy === "cookie"
+        ? readCookie(document.cookie, localeKey(config))
+        : localStorage.getItem(localeKey(config));
+    return matchLocale([raw], config.locales);
+  } catch {
+    return undefined;
+  }
+}
+
+// In the browser, one locale for the page. It starts at the language the server rendered (read
+// from `<html lang>`, which `documentLocale()` sets), so hydration matches the HTML; the saved or
+// detected choice takes over once hydration ends (see AshlarRuntime).
+let clientLocale: Accessor<string> | undefined;
+let writeClientLocale: ((locale: string) => void) | undefined;
+function browserLocale(config: I18nConfig): Accessor<string> {
+  if (!clientLocale) {
+    const rendered = matchLocale([document.documentElement.lang], config.locales);
+    const [get, set] = createSignal(rendered ?? config.defaultLocale);
+    clientLocale = get;
+    writeClientLocale = set;
+  }
+  return clientLocale;
+}
+
+/**
+ * Switch the language with the `cookie` or `localStorage` strategy: every `useLocale()`,
+ * `useT()` and `<html lang>` follow at once, and the choice is saved for the next visit (a
+ * cookie for a year, or localStorage). With the `prefix` strategy the language is the URL, so link
+ * to `useLocalePath()(path, locale)` instead.
+ */
+export function setLocale(locale: string): void {
+  if (isServer) return;
+  if (!app) {
+    if (DEV)
+      console.warn(
+        '[ashlar] setLocale() needs i18n.strategy "cookie" or "localStorage". With locale-prefixed URLs, link to useLocalePath()(path, locale).',
+      );
+    return;
+  }
+  const next = matchLocale([locale], app.locales);
+  if (!next || next.toLowerCase() !== locale.toLowerCase()) {
+    if (DEV) console.warn(`[ashlar] setLocale("${locale}"): not one of i18n.locales.`);
+    return;
+  }
+  browserLocale(app);
+  writeClientLocale!(next);
+  try {
+    if (app.strategy === "cookie") {
+      const secure = location.protocol === "https:" ? "; secure" : "";
+      document.cookie = `${localeKey(app)}=${encodeURIComponent(next)}; path=/; max-age=${YEAR}; samesite=lax${secure}`;
+    } else localStorage.setItem(localeKey(app), next);
+  } catch {
+    // Storage blocked: the choice still holds for this page.
+  }
+}
+
+/**
+ * Once hydration ends: the saved choice, or (with `detect`) the browser's closest language,
+ * replaces the rendered one. Called by AshlarRuntime.
+ * @internal
+ */
+export function adoptSavedLocale(): void {
+  if (isServer || !app) return;
+  const current = browserLocale(app);
+  const wanted =
+    savedLocale(app) ??
+    (app.detect !== false
+      ? matchLocale(navigator.languages ?? [navigator.language], app.locales)
+      : undefined);
+  if (wanted && wanted !== current()) writeClientLocale!(wanted);
+}
 
 /**
  * Router options for locale-prefixed URLs. The router matches the URL with the
@@ -24,22 +130,35 @@ export const i18n: I18nConfig | null = config.i18n;
  *   createRouter({ routes, ...localeRouting() })
  */
 export function localeRouting(): { transformUrl?: (pathname: string) => string } {
-  if (!i18n) return {};
+  if (!isPrefixed(i18n)) return {};
   return { transformUrl: (pathname) => extractLocale(pathname, i18n).pathname };
 }
 
 /**
  * The locale of the current request/page, usable outside the router (e.g. in
  * `src/Document.tsx` for `<html lang={documentLocale()}>`). Falls back to `"en"`.
+ * With the `cookie` or `localStorage` strategy, the request's or page's chosen locale.
  */
 export function documentLocale(): string {
+  if (app) return isServer ? serverLocale(app) : browserLocale(app)();
   const url = isServer ? getRequestEvent()?.request.url : window.location.href;
   const pathname = url ? new URL(url).pathname : "/";
   return extractLocale(pathname, i18n).locale || i18n?.defaultLocale || "en";
 }
 
-/** The active locale (default locale when the URL has no prefix). */
+/**
+ * The active locale: from the URL (the default locale when it has no prefix), or with the
+ * `cookie` / `localStorage` strategy the reader's choice, which `setLocale()` changes. The app
+ * strategies need no router, so this works outside `<Router>` too.
+ */
 export function useLocale(): Accessor<string> {
+  if (app) {
+    if (isServer) {
+      const locale = serverLocale(app);
+      return () => locale;
+    }
+    return browserLocale(app);
+  }
   const location = useLocation();
   return () => extractLocale(location.pathname, i18n).locale;
 }
@@ -50,6 +169,8 @@ export function useLocale(): Accessor<string> {
  *   const lp = useLocalePath();
  *   <a href={lp(paths.docs("button"))}>…</a>   // "/ja/docs/button" on Japanese pages
  *   <a href={lp(location.pathname, "en")}>English</a>
+ *
+ * With the `cookie` or `localStorage` strategy URLs carry no locale and paths come back as given.
  */
 export function useLocalePath(): (
   path: string | { toString(): string },
@@ -61,6 +182,8 @@ export function useLocalePath(): (
 
 /** `<link rel="alternate" hreflang>` for every locale plus `x-default`, for the current page. */
 export function LocaleAlternates(props: { siteUrl?: string }) {
+  // Only locale-prefixed URLs have a page per language to point to.
+  if (!isPrefixed(i18n)) return null;
   const location = useLocation();
   const site = () => (props.siteUrl ?? config.siteUrl ?? "").replace(/\/$/, "");
   const locales = () => (i18n ? [...i18n.locales] : []);
