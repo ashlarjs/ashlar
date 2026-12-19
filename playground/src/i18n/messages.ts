@@ -1,11 +1,18 @@
-const messages = {
-  en: {
-    overview: "Overview",
-    home: "Home",
-    guide: "Guide (.mdx)",
-    components: "AshlarUI Components",
-    language: "Language",
-  },
+import { defineMessages } from "ashlarjs/i18n";
+
+/** English is the default locale and the shape every other locale follows. */
+export const en = {
+  overview: "Overview",
+  home: "Home",
+  guide: "Guide (.mdx)",
+  components: "AshlarUI Components",
+  language: "Language",
+};
+
+export type PlaygroundMessages = typeof en;
+
+export const messages = defineMessages(en, {
+  // Bundled: ready on the first render.
   "zh-hant": {
     overview: "總覽",
     home: "首頁",
@@ -13,22 +20,12 @@ const messages = {
     components: "AshlarUI 元件",
     language: "語言",
   },
-  ja: {
-    overview: "概要",
-    home: "ホーム",
-    guide: "ガイド (.mdx)",
-    components: "AshlarUI コンポーネント",
-    language: "言語",
-  },
-} as const;
+  // Lazy: its own chunk, loaded the first time a Japanese page renders.
+  ja: () => import("./locales/ja"),
+});
 
-export type Locale = keyof typeof messages;
-export const LOCALE_LABELS: Record<Locale, string> = {
+export const LOCALE_LABELS: Record<string, string> = {
   en: "English",
   "zh-hant": "繁體中文",
   ja: "日本語",
 };
-
-export function t(locale: string, key: keyof (typeof messages)["en"]): string {
-  return (messages[locale as Locale] ?? messages.en)[key];
-}

@@ -1,6 +1,6 @@
 ---
 title: Internationalization
-description: Locale-prefixed URLs, localized links and hreflang alternates.
+description: Locale-prefixed URLs, translated messages, localized links and hreflang alternates.
 order: 3
 ---
 
@@ -57,11 +57,84 @@ const lp = useLocalePath();
 <a href={lp(location.pathname, "en")}>English</a>;
 ```
 
-`useLocale()` returns the current locale, for picking messages:
+`useLocale()` returns the current locale as an accessor.
+
+## Messages
+
+`defineMessages()` holds the site's own words in every locale. It is built on
+[`@solid-primitives/i18n`](https://primitives.solidjs.community/package/i18n), the library
+Kobalte and AshlarUI's `LocaleProvider` use, so app text and component text work the same way.
+
+```ts
+// src/messages.ts
+import { defineMessages } from "ashlarjs/i18n";
+import { zhHant } from "./messages/zh-hant";
+
+export const en = {
+  nav: { docs: "Docs", blog: "Blog" },
+  greeting: "Hello, {{ name }}",
+  pages: (n: number) => (n === 1 ? "1 page" : `${n} pages`),
+};
+
+export const messages = defineMessages(en, {
+  "zh-hant": zhHant, // bundled
+  ja: () => import("./messages/ja"), // loaded the first time a Japanese page renders
+});
+```
+
+The first argument is the default locale's messages. Its type is the shape every other locale
+follows: type a locale `typeof en` to have TypeScript catch a missing key, or leave keys out and
+they fall back to the default locale.
+
+In a component, `useT()` returns a translator that follows the URL:
 
 ```tsx
+const t = messages.useT();
+
+<a href={lp(paths.docs())}>{t("nav.docs")}</a>
+<p>{t("greeting", { name: user().name })}</p>
+<span>{t("pages", count())}</span>
+```
+
+Keys are dotted paths, checked by TypeScript. `{{ name }}` templates take an object of values; a
+function value is called with the arguments after the key.
+
+### Lazy locales
+
+A locale given as a function is its own chunk. The first page that needs it waits in the nearest
+`<Loading>`, so put one around the layout if the layout uses `t`. Later switches keep the old text
+up while `isPending` is true.
+
+On server-rendered and prerendered pages, the server sends a lazy locale to the browser with the
+page, and the browser uses it without importing the chunk again. That means a lazy locale must be
+plain data: strings, `{{ name }}` templates and arrays. Keep function values (like `pages` above)
+in the default locale and in bundled locales. In development, the server warns when a lazy locale
+holds a function.
+
+### Outside components
+
+| Method                        |                                                                      |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `messages.useT()`             | A translator for the URL's locale. Call it in a component.           |
+| `messages.useMessages()`      | The URL locale's messages as an object accessor.                     |
+| `messages.translatorFor(loc)` | A promise of a translator for one locale, for loaders and endpoints. |
+| `messages.messagesFor(loc)`   | One locale's messages, or a promise of them for a lazy locale.       |
+| `messages.preload(locales?)`  | Loads lazy locales now.                                              |
+
+### UI components
+
+AshlarUI components have their own built-in words (aria-labels, "Page 2 of 9"). Give them the
+same locale with its `LocaleProvider`, inside the router:
+
+```tsx
+import { useLocale } from "ashlarjs/i18n";
+import { LocaleProvider } from "@/components/ui/locale-provider";
+import { ja } from "@/components/ui/locales/ja";
+
 const locale = useLocale();
-const title = () => messages[locale()].title;
+<LocaleProvider locale={locale()} messages={locale() === "ja" ? ja : undefined}>
+  {props.children}
+</LocaleProvider>;
 ```
 
 ## Alternates

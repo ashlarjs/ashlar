@@ -5,7 +5,7 @@ import { useIsRouting, useLocation } from "@solidjs/router";
 import { AshlarRuntime } from "ashlarjs";
 import { i18n, LocaleAlternates, useLocale, useLocalePath } from "ashlarjs/i18n";
 import { createSignal, For, Loading, type ParentProps } from "solid-js";
-import { LOCALE_LABELS, t, type Locale } from "./i18n/messages";
+import { LOCALE_LABELS, messages } from "./i18n/messages";
 import { paths, Router } from "./router";
 import "./styles.css";
 
@@ -25,6 +25,7 @@ function RootLayout(props: ParentProps) {
   const location = useLocation();
   const locale = useLocale();
   const lp = useLocalePath();
+  const t = messages.useT();
   const [sidebarClicks, setSidebarClicks] = createSignal(0);
   const [dark, setDark] = createSignal(true);
 
@@ -56,20 +57,20 @@ function RootLayout(props: ParentProps) {
 
           <nav class="flex flex-col gap-1">
             <div class="px-2 pb-1 text-ui-xs font-medium text-muted-foreground">
-              {t(locale(), "overview")}
+              {t("overview")}
             </div>
             <a href={lp(paths())} class={linkClass} data-testid="nav-home">
-              {t(locale(), "home")}
+              {t("home")}
             </a>
             <a href={lp(paths.guide())} class={linkClass}>
-              {t(locale(), "guide")}
+              {t("guide")}
             </a>
 
             <div
               class="mt-4 px-2 pb-1 text-ui-xs font-medium text-muted-foreground"
               data-testid="nav-components"
             >
-              {t(locale(), "components")}
+              {t("components")}
             </div>
             <For each={DOC_ITEMS}>
               {(item) => (
@@ -81,7 +82,7 @@ function RootLayout(props: ParentProps) {
           </nav>
         </div>
 
-        <nav class="mb-3 flex flex-wrap gap-1 px-1" aria-label={t(locale(), "language")}>
+        <nav class="mb-3 flex flex-wrap gap-1 px-1" aria-label={t("language")}>
           <For each={i18n?.locales ?? []}>
             {(code) => (
               <a
@@ -90,7 +91,7 @@ function RootLayout(props: ParentProps) {
                 data-testid={`lang-${code}`}
                 class={`rounded-lg px-2 py-1 text-ui-2xs transition hover:bg-secondary ${code === locale() ? "bg-secondary font-medium text-foreground" : "text-muted-foreground"}`}
               >
-                {LOCALE_LABELS[code as Locale]}
+                {LOCALE_LABELS[code]}
               </a>
             )}
           </For>
@@ -139,5 +140,14 @@ function RootLayout(props: ParentProps) {
 }
 
 export default function App() {
-  return <Router>{(props) => <RootLayout>{props.children}</RootLayout>}</Router>;
+  return (
+    <Router>
+      {(props) => (
+        // The layout's words may load lazily (src/i18n/messages.ts), so it sits in a boundary.
+        <Loading>
+          <RootLayout>{props.children}</RootLayout>
+        </Loading>
+      )}
+    </Router>
+  );
 }
