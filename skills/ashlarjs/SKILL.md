@@ -47,6 +47,14 @@ Any docs page as Markdown: append `.md` to its URL (e.g. `https://js.ashlarui.co
 - `.ts` files in `src/routes/` exporting `GET`, `POST`, etc. are HTTP endpoints returning a `Response`. Export `export const prerender = true` (or `ssg()`) to emit static files like `/llms.txt` or `/sitemap.xml`.
 - `.mdx` files in `src/routes/` compile directly to Solid components with frontmatter, table of contents, and build-time syntax highlighting.
 
+## i18n
+
+- Locales go in `ashlar({ i18n: { locales, defaultLocale } })`; spread `localeRouting()` into the router. The default locale has no URL prefix.
+- Links: `const lp = useLocalePath(); lp(paths.docs())`. Current locale: `useLocale()` (an accessor).
+- Words: one `defineMessages(en, { ja: () => import("./messages/ja"), "zh-hant": zhHant })` in `src/messages.ts`, then `const t = messages.useT(); t("nav.docs")`, `t("greeting", { name })`. Built on `@solid-primitives/i18n`; never hand-roll `messages[locale()].key` lookups.
+- Lazy locales must be plain data (strings, `{{ name }}` templates, arrays): the server sends them for hydration and functions can't be serialized. Put a `<Loading>` around a layout that calls `t`.
+- AshlarUI component words: wrap the app (inside the router) in AshlarUI's `<LocaleProvider locale={useLocale()()} messages={…}>`, importing its locale files statically.
+
 ## Commands
 
 - Dev server: `vp dev`
