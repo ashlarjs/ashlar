@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { outputPath } from "./output-path.ts";
 
 export type PwaIcon = {
   src: string;
@@ -61,6 +62,9 @@ export type PwaRuntimeRule = PwaCacheLimits & {
   networkTimeoutSeconds?: number;
 };
 
+/** Browser chrome colours for apps with a light and a dark theme. */
+export type PwaThemeColors = { light: string; dark: string };
+
 export type PwaConfig = {
   /** Web App Manifest fields (`name` is required; defaults fill `start_url`, `scope`, `display`). */
   manifest: PwaManifestConfig;
@@ -77,8 +81,8 @@ export type PwaConfig = {
   /** How navigation requests resolve: `"network-first"` (default) or `"cache-first"`. */
   navigationStrategy?: PwaNavigationStrategy;
   /**
-   * With `"network-first"`, seconds to wait for the network before answering a page from the
-   * cache (the network response still refreshes the cache). Default `3`; `0` waits indefinitely.
+   * With `"network-first"`, seconds to wait for the network before answering a prerendered page from
+   * the cache (the network response still refreshes the cache). Default `3`; `0` waits indefinitely.
    */
   networkTimeoutSeconds?: number;
   /** Start page requests while the Service Worker boots (navigation preload). Default `true`. */
@@ -99,6 +103,17 @@ export type PwaConfig = {
   excludePrecache?: (string | RegExp)[];
   /** Automatically precache prerendered HTML routes after `ashlar build`. Default `true`. */
   precachePages?: boolean;
+  /**
+   * Also cache pages rendered on the server as they are visited, and answer from that cache when the
+   * network is slow or offline. Such pages can hold one visitor's data and go stale, so the default
+   * is `false`: they always come from the network, and offline the fallback shows.
+   */
+  cacheServerPages?: boolean;
+  /**
+   * The `theme-color` that `<PwaHead />` emits. Default: `manifest.theme_color` for every scheme.
+   * `{ light, dark }` emits one tag per colour scheme; `false` emits none, for apps that write their own.
+   */
+  themeColor?: string | PwaThemeColors | false;
   /** Apple touch icon href emitted by `<PwaHead />` (defaults to first PNG/SVG icon in `manifest.icons`). */
   appleTouchIcon?: string;
   /** Also register a pass-through service worker during `vp dev`. Default `false`. */
@@ -133,6 +148,8 @@ export type NormalizedPwaConfig = {
   extraPrecache: string[];
   excludePrecache: SerializedExcludeRule[];
   precachePages: boolean;
+  cacheServerPages: boolean;
+  themeColor: string | PwaThemeColors | null;
   appleTouchIcon: string | null;
   devSw: boolean;
 };
@@ -215,6 +232,11 @@ export function normalizePwa(config: PwaConfig | undefined): NormalizedPwaConfig
     extraPrecache: config.extraPrecache ?? [],
     excludePrecache: (config.excludePrecache ?? []).map(serializeRule),
     precachePages: config.precachePages !== false,
+    cacheServerPages: config.cacheServerPages ?? false,
+    themeColor:
+      config.themeColor === false
+        ? null
+        : (config.themeColor ?? config.manifest.theme_color ?? null),
     appleTouchIcon: config.appleTouchIcon ?? defaultAppleIcon,
     devSw: config.devSw ?? false,
   };
@@ -268,9 +290,8 @@ const contentHash = (data: string | Buffer) =>
 /** The file `ashlar build` wrote for a page URL (`/guide` -> `guide/index.html`). */
 function pageFile(clientDir: string, url: string): string {
   const clean = url.split("?")[0]!.split("#")[0]!;
-  if (clean.endsWith(".html")) return path.join(clientDir, clean.slice(1));
-  if (clean === "/") return path.join(clientDir, "index.html");
-  return path.join(clientDir, clean.slice(1).replace(/\/$/, ""), "index.html");
+  if (clean.endsWith(".html")) return path.join(clientDir, outputPath(clean));
+  return path.join(clientDir, outputPath(clean), "index.html");
 }
 
 /**
@@ -284,7 +305,14 @@ export function collectPrecacheUrls(
   pwa: NormalizedPwaConfig,
   writtenPages: readonly string[],
   assetsDir = "assets",
-): { entries: PrecacheEntry[]; version: string } {
+): {
+  entries: PrecacheEntry[];
+  version: string;
+  /** Prerendered pages the precache leaves out. */
+  pages: string[];
+  /** Precached URLs with no file behind them: the server renders them. */
+  serverUrls: string[];
+} {
   const entries = new Map<string, string | null>();
   const fileRevision = (file: string) =>
     fs.existsSync(file) && fs.statSync(file).isFile() ? contentHash(fs.readFileSync(file)) : null;
@@ -315,14 +343,22 @@ export function collectPrecacheUrls(
   const dynamic = [...pwa.extraPrecache, pwa.offlineFallback].filter(
     (u): u is string => !!u && !entries.has(u),
   );
+  const serverUrls: string[] = [];
   for (const url of dynamic) {
     if (!isExcluded(url, pwa.excludePrecache) || url === pwa.offlineFallback) {
-      entries.set(url, fileRevision(pageFile(clientDir, url)) ?? buildRevision);
+      const revision = fileRevision(pageFile(clientDir, url));
+      if (!revision) serverUrls.push(url);
+      entries.set(url, revision ?? buildRevision);
     }
   }
 
   const sorted = [...entries].sort(([a], [b]) => a.localeCompare(b));
-  return { entries: sorted, version: contentHash(JSON.stringify(sorted)) };
+  return {
+    entries: sorted,
+    version: contentHash(JSON.stringify(sorted)),
+    pages: writtenPages.filter((page) => !entries.has(page)).sort(),
+    serverUrls,
+  };
 }
 
 /** Static file extensions the Service Worker caches at runtime when they are not precached. */
@@ -353,6 +389,8 @@ const RUNTIME_STATIC_EXT = [
 export function generateServiceWorker(opts: {
   version: string;
   precache: readonly PrecacheEntry[];
+  pages?: readonly string[];
+  serverUrls?: readonly string[];
   swUrl: string;
   assetsPrefix?: string;
   pwa: NormalizedPwaConfig;
@@ -368,6 +406,9 @@ export function generateServiceWorker(opts: {
     navTimeout: pwa.networkTimeoutSeconds,
     preload: pwa.navigationPreload,
     pages: pwa.pageCache,
+    ssgPages: opts.pages ?? [],
+    serverUrls: opts.serverUrls ?? [],
+    cacheServerPages: pwa.cacheServerPages,
     fallback: pwa.offlineFallback,
     rules: pwa.runtimeCaching,
     staticExt: RUNTIME_STATIC_EXT,
@@ -376,7 +417,8 @@ export function generateServiceWorker(opts: {
 const C = ${JSON.stringify(config)};
 const PRECACHE = "ashlar-precache";
 const RUNTIME = "ashlar-runtime-";
-const PAGES = RUNTIME + "pages";
+// Two names, so a worker that stops caching server-rendered pages deletes the ones cached before.
+const PAGES = RUNTIME + (C.cacheServerPages ? "pages" : "prerendered");
 const STATIC = RUNTIME + "static";
 const LEGACY = "ashlar-pwa-";
 const CACHED_AT = "x-ashlar-cached-at";
@@ -388,6 +430,13 @@ const keyOf = (url, rev) => (rev ? url + (url.includes("?") ? "&" : "?") + "__as
 // URL -> cache key. A changed file gets a new key, so the worker still running keeps its own copy.
 const precacheKeys = new Map(C.precache.map(([url, rev]) => [abs(url), abs(keyOf(url, rev))]));
 const cleanPath = (p) => (p.length > 1 ? p.replace(/\\/+$/, "") : "/");
+
+const ssgPages = new Set(C.ssgPages.map(abs));
+const serverUrls = new Set(C.serverUrls.map(abs));
+/** Built once and the same for everyone, so a cached copy is safe to show. */
+function prerendered(page) {
+  return [page, page + "/"].some((u) => ssgPages.has(u) || (precacheKeys.has(u) && !serverUrls.has(u)));
+}
 
 /** A response that went through a redirect cannot answer a navigation: copy it without the flag. */
 async function clean(res) {
@@ -490,23 +539,46 @@ async function networkFirst(network, cached, seconds) {
   }
 }
 
+/**
+ * The fallback page answers at another page's URL. Mark it, so it hydrates as the route it was
+ * rendered for and stays on screen (see AshlarRuntime).
+ */
+async function asFallback(res, url) {
+  if (!/text\\/html/i.test(res.headers.get("content-type") || "")) return res;
+  const html = (await res.text()).replace(/<html\\b[^>]*/i, (tag) =>
+    tag + (tag.includes("data-ashlar-ssg=") ? "" : ' data-ashlar-ssg="' + url.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '"') + " data-ashlar-offline");
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  return new Response(html, { status: res.status, statusText: res.statusText, headers });
+}
+
 async function offline() {
-  const hit = (C.fallback && (await matchPrecache(abs(C.fallback)))) || (await matchPrecache(abs("/")));
-  return hit || new Response("Offline", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
+  for (const url of [C.fallback, "/"]) {
+    const hit = url && (await matchPrecache(abs(url)));
+    if (hit) return asFallback(hit, url);
+  }
+  return new Response("Offline", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
 async function navigate(event, url) {
-  const key = url.origin + cleanPath(url.pathname) + url.search;
+  const page = url.origin + cleanPath(url.pathname);
+  const key = page + url.search;
+  const useCache = C.cacheServerPages || prerendered(page);
   const cached = async () =>
-    (await matchPrecache(url.origin + cleanPath(url.pathname))) ||
-    (await matchPrecache(url.origin + cleanPath(url.pathname) + "/")) ||
+    (await matchPrecache(page)) ||
+    (await matchPrecache(page + "/")) ||
     (await matchRuntime(PAGES, key, C.pages));
   const network = (async () => {
     const preloaded = C.preload ? await event.preloadResponse.catch(() => undefined) : undefined;
     const res = preloaded || (await fetch(event.request));
-    if (cacheable(res)) event.waitUntil(putRuntime(PAGES, key, res.clone(), C.pages).catch(() => {}));
+    if (useCache && cacheable(res)) event.waitUntil(putRuntime(PAGES, key, res.clone(), C.pages).catch(() => {}));
     return res;
   })();
+
+  // A server-rendered page comes from the network however slow it is. Offline, only a copy the app
+  // asked for (extraPrecache) stands in for it.
+  if (!useCache) return networkFirst(network, () => matchPrecache(page), 0).catch(offline);
 
   if (C.navStrategy === "cache-first") {
     const hit = await cached();

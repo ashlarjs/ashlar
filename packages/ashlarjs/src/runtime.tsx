@@ -5,6 +5,8 @@ import { adoptSavedLocale, useLocale } from "./i18n.tsx";
 import { registerPwa } from "./pwa.tsx";
 
 const RESTORE_KEY = "__ASHLAR_SSG_RESTORE__";
+/** Set by the service worker on the `offlineFallback` page it serves at another page's URL. */
+const OFFLINE_ATTR = "data-ashlar-offline";
 
 /**
  * Place once inside your `<Router>` root layout.
@@ -37,6 +39,12 @@ export function AshlarRuntime() {
       const restore = w[RESTORE_KEY];
       if (typeof restore !== "string") return;
       delete w[RESTORE_KEY];
+      // Offline, the page at the real URL cannot load: keep the fallback on screen and only put the
+      // address back, so a reload tries that page again.
+      if (document.documentElement.hasAttribute(OFFLINE_ATTR)) {
+        history.replaceState(history.state, "", restore);
+        return;
+      }
       navigate(restore, { replace: true, scroll: false });
     });
   }

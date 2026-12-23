@@ -8,6 +8,7 @@
 // for a real redirect.
 
 import type { Stats } from "node:fs";
+import { outputPath } from "./output-path.ts";
 
 type Event = { request: Request };
 
@@ -58,16 +59,12 @@ export function createPrerenderedHandler(base = "/") {
     if (!found) return next();
     const { fs, path, clientRoot } = found;
 
-    let pathname: string;
-    try {
-      pathname = decodeURIComponent(new URL(request.url).pathname);
-    } catch {
-      return next();
-    }
+    let pathname = new URL(request.url).pathname;
     if (prefix) {
       if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) return next();
       pathname = pathname.slice(prefix.length) || "/";
     }
+    pathname = `/${outputPath(pathname)}`;
     // Files with an extension are Solid's static server's job.
     if (path.posix.extname(pathname) !== "") return next();
     if (pathname.split("/").some((segment) => segment.startsWith("."))) return next();

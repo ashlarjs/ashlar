@@ -71,6 +71,18 @@ function trimSlash(path: string) {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
+/** A segment as people write it (`你好`), whichever way it arrived (`%E4%BD%A0%E5%A5%BD`). */
+function decodeSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/** Header values are ASCII: percent-encode the rest, leaving what is already encoded alone. */
+const asciiUrl = (url: string) => url.replace(/[^\x20-\x7e]+/gu, (s) => encodeURIComponent(s));
+
 /** Match `pathname` against one rule; returns the filled destination. */
 function matchOne(rule: Redirect, pathname: string): string | null {
   const want = trimSlash(rule.from).split("/");
@@ -88,14 +100,18 @@ function matchOne(rule: Redirect, pathname: string): string | null {
     if (param) {
       if (!got[i]) return null;
       values[param[1]!] = got[i]!;
-    } else if (seg !== got[i]) {
+    } else if (decodeSegment(seg) !== decodeSegment(got[i]!)) {
       return null;
     }
     if (i === want.length - 1 && got.length !== want.length) return null;
   }
-  return rule.to.replace(/:([A-Za-z_]\w*)/g, (whole, name: string) =>
-    name in values ? values[name]! : whole,
+  const to = asciiUrl(
+    rule.to.replace(/:([A-Za-z_]\w*)/g, (whole, name: string) =>
+      name in values ? values[name]! : whole,
+    ),
   );
+  // `/:splat` filled with `/evil.com` would be `//evil.com`, another site: a path stays a path.
+  return isExternal(rule.to) ? to : to.replace(/^[/\\]+/, "/");
 }
 
 export function matchRedirect(
