@@ -137,6 +137,30 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/docs/server/authentication";
+      page: true;
+      $component: FileRouteLazyRef;
+      $$route?: undefined;
+    },
+    {
+      path: "/docs/server/environment-variables";
+      page: true;
+      $component: FileRouteLazyRef;
+      $$route?: undefined;
+    },
+    {
+      path: "/docs/server/errors";
+      page: true;
+      $component: FileRouteLazyRef;
+      $$route?: undefined;
+    },
+    {
+      path: "/docs/server/server-functions";
+      page: true;
+      $component: FileRouteLazyRef;
+      $$route?: undefined;
+    },
+    {
       path: "/docs/using-with-ai";
       page: true;
       $component: FileRouteLazyRef;
@@ -233,6 +257,14 @@ declare module "virtual:file-routes" {
           children?: undefined;
         },
         {
+          path: "/server/errors";
+          id: "/server/errors";
+          page: true;
+          $component: FileRouteLazyRef;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
           path: "/using-with-ai";
           id: "/using-with-ai";
           page: true;
@@ -289,6 +321,14 @@ declare module "virtual:file-routes" {
           children?: undefined;
         },
         {
+          path: "/server/authentication";
+          id: "/server/authentication";
+          page: true;
+          $component: FileRouteLazyRef;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
           path: "/reference/configuration";
           id: "/reference/configuration";
           page: true;
@@ -297,8 +337,24 @@ declare module "virtual:file-routes" {
           children?: undefined;
         },
         {
+          path: "/server/server-functions";
+          id: "/server/server-functions";
+          page: true;
+          $component: FileRouteLazyRef;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
           path: "/reference/create-ashlarjs";
           id: "/reference/create-ashlarjs";
+          page: true;
+          $component: FileRouteLazyRef;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/server/environment-variables";
+          id: "/server/environment-variables";
           page: true;
           $component: FileRouteLazyRef;
           $$route?: undefined;

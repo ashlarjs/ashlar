@@ -1,0 +1,171 @@
+---
+title: Authentication
+description: Sign people in with a session cookie, protect pages, and sign them out.
+order: 2
+---
+
+This guide keeps a session in your database and its id in a cookie. AshlarJS has no login system of
+its own; everything here uses `@solidjs/web` and `@solidjs/router`. It needs a server, so it does
+not work with `deploy: "static"`.
+
+The examples call a `db` module that you write for your database:
+
+| Call                                          | What it does                                            |
+| --------------------------------------------- | ------------------------------------------------------- |
+| `db.users.verify(email, password)`            | The user, or `null` when the email or password is wrong |
+| `db.sessions.create({ id, userId, expires })` | Saves a session                                         |
+| `db.sessions.findUser(id)`                    | The user of a session that has not expired, or `null`   |
+| `db.sessions.delete(id)`                      | Deletes a session                                       |
+
+<Callout title="Passwords" type="warning">
+  Store a hash made for passwords, such as Argon2id or scrypt, never the password. Limit how often
+  someone can try to sign in. If you would rather not run this yourself, use a sign-in provider and
+  create the session after it confirms who the person is.
+</Callout>
+
+## The session
+
+```ts
+// src/server/session.ts
+import "server-only";
+import { getRequestEvent, parseCookieHeader, serializeCookie } from "@solidjs/web";
+import { db } from "./db";
+
+const COOKIE = "session";
+const maxAge = 30 * 24 * 60 * 60;
+const options = { httpOnly: true, secure: import.meta.env.PROD, sameSite: "lax" } as const;
+
+function sessionId() {
+  return parseCookieHeader(getRequestEvent()?.request.headers.get("cookie"))[COOKIE];
+}
+
+/** The signed-in user, or null. */
+export async function currentUser() {
+  const id = sessionId();
+  return id ? db.sessions.findUser(id) : null;
+}
+
+/** Start a session; returns the `Set-Cookie` value to send. */
+export async function createSession(userId: string) {
+  const id = crypto.randomUUID();
+  await db.sessions.create({ id, userId, expires: new Date(Date.now() + maxAge * 1000) });
+  return serializeCookie(COOKIE, id, { ...options, maxAge });
+}
+
+/** End the session; returns the `Set-Cookie` value that clears it. */
+export async function endSession() {
+  const id = sessionId();
+  if (id) await db.sessions.delete(id);
+  return serializeCookie(COOKIE, "", { ...options, maxAge: 0 });
+}
+```
+
+`httpOnly` keeps the cookie away from JavaScript, `secure` sends it only over HTTPS, and
+`sameSite: "lax"` leaves it out of forms that other sites submit.
+
+## Sign in and sign out
+
+```ts
+// src/auth.ts
+import { formAction, query } from "@solidjs/router";
+import { redirect } from "@solidjs/web";
+import { db } from "./server/db";
+import { createSession, currentUser, endSession } from "./server/session";
+
+/** The signed-in user. Sends everyone else to /login. */
+export const requireUser = query(async () => {
+  "use server";
+  const user = await currentUser();
+  if (!user) throw redirect("/login");
+  return { email: user.email };
+}, "user");
+
+export const login = formAction(async (form: FormData) => {
+  "use server";
+  const user = await db.users.verify(String(form.get("email")), String(form.get("password")));
+  if (!user) return { error: "Wrong email or password." };
+  throw redirect("/notes", { headers: { "set-cookie": await createSession(user.id) } });
+});
+
+export const logout = formAction(async () => {
+  "use server";
+  throw redirect("/login", { headers: { "set-cookie": await endSession() } });
+});
+```
+
+```tsx
+// src/routes/login.tsx
+import { useSubmissions } from "@solidjs/router";
+import { Show } from "solid-js";
+import { login } from "../auth";
+
+export default function Login() {
+  const attempts = useSubmissions(login);
+  return (
+    <form action={login} method="post">
+      <label>
+        Email <input name="email" type="email" autocomplete="username" required />
+      </label>
+      <label>
+        Password <input name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button>Sign in</button>
+      <Show when={attempts.at(-1)?.result?.error}>{(error) => <p role="alert">{error()}</p>}</Show>
+    </form>
+  );
+}
+```
+
+Sign out with a form, so that a link preview cannot do it by accident:
+
+```tsx
+<form action={logout} method="post">
+  <button>Sign out</button>
+</form>
+```
+
+## Protecting a page
+
+Start `requireUser` from `preload` and read it in the page:
+
+```tsx
+// src/routes/account.tsx
+import { defineFileRoute } from "@solidjs/router/fs";
+import { createMemo } from "solid-js";
+import { requireUser } from "../auth";
+
+export const route = defineFileRoute("/account", {
+  preload: () => void requireUser(),
+});
+
+export default function Account() {
+  const user = createMemo(() => requireUser());
+  // During a redirect there is no user yet, so read it with `?.`.
+  return <h1>{user()?.email}</h1>;
+}
+```
+
+Someone who is not signed in gets a redirect to `/login`.
+
+Leave the page as `ssr()`, the default for `.tsx` pages. An `ssg()` page is built once and is the same
+file for everyone, so it cannot hold one person's data.
+
+## Protecting the data
+
+Protecting the page does not protect the server functions it calls. Check the user in each one:
+
+```ts
+import { formAction } from "@solidjs/router";
+import { redirect } from "@solidjs/web";
+import { db } from "./server/db";
+import { currentUser } from "./server/session";
+
+export const addNote = formAction(async (form: FormData) => {
+  "use server";
+  const user = await currentUser();
+  if (!user) throw redirect("/login");
+  await db.notes.create(user.id, String(form.get("text") ?? ""));
+});
+```
+
+Take the user's id from the session, never from the form or an argument.

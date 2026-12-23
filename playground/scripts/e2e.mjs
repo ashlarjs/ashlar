@@ -237,6 +237,23 @@ try {
   }
   check("no page errors (direct loads)", p2errors.length === 0, p2errors.join(" | ").slice(0, 300));
 
+  // Server functions: the body runs on the server and stays out of the client build.
+  const leaked = fs
+    .readdirSync(client, { recursive: true })
+    .filter((f) => f.endsWith(".js"))
+    .filter((f) => fs.readFileSync(path.join(client, f), "utf8").includes("server-only-secret"));
+  check("server function code is not in the client build", leaked.length === 0, leaked.join(", "));
+  if (!staticHost) {
+    const pf = await browser.newPage();
+    await pf.goto(`${base}/server-function`);
+    await pf.waitForFunction(() => document.documentElement.hasAttribute("data-ashlar-hydrated"));
+    await pf.click('[data-testid="call-server"]');
+    await pf.waitForSelector('[data-testid="greeting"]', { timeout: 5000 }).catch(() => {});
+    const greeting = await pf.textContent('[data-testid="greeting"]').catch(() => null);
+    check("server function answers the browser", greeting?.startsWith("Hello Ada"), greeting ?? "");
+    await pf.close();
+  }
+
   // 7. i18n: locale-prefixed SSG pages, switcher, hreflang, client nav within a locale
   const p3 = await browser.newPage();
   const p3errors = [];

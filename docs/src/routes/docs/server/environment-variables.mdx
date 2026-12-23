@@ -1,0 +1,87 @@
+---
+title: Environment variables
+description: Describe the variables your app needs in env.ts, and keep secrets out of the browser.
+order: 4
+---
+
+Describe your variables in `env.ts`, next to `vite.config.ts`. AshlarJS picks the file up by itself.
+It works with any [Standard Schema](https://standardschema.dev) library, such as Zod:
+
+```ts
+// env.ts
+import { z } from "zod";
+
+export default {
+  server: {
+    DATABASE_URL: z.string().min(1),
+    SESSION_DAYS: z.coerce.number().default(30),
+  },
+  client: {
+    VITE_APP_NAME: z.string().default("Notes"),
+  },
+};
+```
+
+For development, put the values in `.env`, and keep that file out of git:
+
+```sh
+DATABASE_URL=postgres://localhost/notes
+```
+
+A variable set in the environment wins over the same one in `.env`.
+
+## Reading them
+
+```ts
+// Server code only
+import { env } from "virtual:solid-env/server";
+
+env.DATABASE_URL;
+```
+
+```tsx
+// Anywhere
+import { env } from "virtual:solid-env/client";
+
+<h1>{env.VITE_APP_NAME}</h1>;
+```
+
+|                | `server`                              | `client`                      |
+| -------------- | ------------------------------------- | ----------------------------- |
+| Name           | Anything                              | Starts with `VITE_`           |
+| Who can see it | Only the server                       | Everyone, in the browser code |
+| When it is set | When the server starts                | When the app is built         |
+| To change it   | Restart the server with the new value | Build again                   |
+
+Importing `virtual:solid-env/server` into browser code is a build error. Never put a secret under
+`client`.
+
+## TypeScript
+
+The first `vp dev` or `ashlar build` writes `solid-env.d.ts`, which types both modules from your
+schema. Add it and `env.ts` to `include` in `tsconfig.json`:
+
+```json
+"include": ["env.ts", "solid-env.d.ts", "src", "file-routes.d.ts", "*.config.ts"]
+```
+
+## In production
+
+The server does not read `.env`. Set the variables where it runs, or have Node read the file:
+
+```sh
+node --env-file=.env dist/server/node.js
+```
+
+If one is missing or wrong, the server stops at start and names it:
+
+```txt
+✗ DATABASE_URL: Invalid input: expected string, received undefined
+```
+
+<Callout title="Builds need the server variables too">
+  `ashlar build` runs your server code to prerender pages, so every required `server` variable must
+  be set for the build, in CI and Docker as well. The values are not written to the output. If your
+  prerendered pages do not use them, a placeholder is enough: `DATABASE_URL=placeholder ashlar
+  build`.
+</Callout>

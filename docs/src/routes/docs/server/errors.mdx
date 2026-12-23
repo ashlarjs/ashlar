@@ -1,0 +1,96 @@
+---
+title: Handling errors
+description: Show a fallback when part of a page fails, choose what the browser sees, and report errors.
+order: 3
+---
+
+## Show a fallback
+
+Put `<Errored>` around the part of a page that can fail. The rest of the page keeps working:
+
+```tsx
+import { createMemo, Errored, Loading } from "solid-js";
+import { getReport } from "../report";
+
+function Report() {
+  const report = createMemo(() => getReport());
+  return <p>{report().summary}</p>;
+}
+
+export default function Dashboard() {
+  return (
+    <Errored
+      fallback={(error, reset) => (
+        <div role="alert">
+          <p>{(error() as Error).message}</p>
+          <button type="button" onClick={reset}>
+            Try again
+          </button>
+        </div>
+      )}
+    >
+      <Loading fallback="Loading…">
+        <Report />
+      </Loading>
+    </Errored>
+  );
+}
+```
+
+`error` is an accessor, so call it. `reset` renders the children again, and a `query` that failed is
+fetched again.
+
+## What the browser sees
+
+In production, an error thrown in a [server function](/docs/server/server-functions) reaches the
+browser as "Internal Server Error". The real message stays on the server, because it may hold
+private details.
+
+For a problem the visitor can fix, such as a missing field, return a value instead of throwing:
+
+```ts
+if (!text) return { error: "Write something first." };
+```
+
+To throw an error whose message is meant for the visitor, mark it:
+
+```ts
+import { markSafeError } from "@solidjs/web";
+
+throw markSafeError(new Error("The report is not ready yet."));
+```
+
+## When nothing catches it
+
+| What failed               | In production                                       |
+| ------------------------- | --------------------------------------------------- |
+| A page, on the server     | Status 500 and a plain "Internal Server Error" page |
+| An endpoint               | Status 500 with no body                             |
+| A page built with `ssg()` | The build fails and shows the source line           |
+
+In development, the error shows in the browser with its source. For pages that do not exist, see
+[Not found](/docs/routing/pages#not-found).
+
+## Report errors
+
+Register one function to hear every server error, for a log or an error tracking service:
+
+```ts
+// src/server-setup.ts
+import { configureServerErrors } from "@solidjs/web";
+
+configureServerErrors({
+  onError(error, info) {
+    console.error(info.kind, info.handling, error);
+  },
+});
+```
+
+```ts
+// vite.config.ts
+ashlar({ start: { serverSetup: "./src/server-setup.ts" } });
+```
+
+`info.kind` is `"render"`, `"server-function"` or `"request"`. The function also hears errors that an
+`<Errored>` handled, with `info.handling` set to `"fallback"`. One failure can be reported twice: once
+by the server function, and once by the page that called it.

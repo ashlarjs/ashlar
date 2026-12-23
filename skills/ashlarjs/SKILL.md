@@ -47,6 +47,13 @@ Any docs page as Markdown: append `.md` to its URL (e.g. `https://js.ashlarui.co
 - `.ts` files in `src/routes/` exporting `GET`, `POST`, etc. are HTTP endpoints returning a `Response`. Export `export const prerender = true` (or `ssg()`) to emit static files like `/llms.txt` or `/sitemap.xml`.
 - `.mdx` files in `src/routes/` compile directly to Solid components with frontmatter, table of contents, and build-time syntax highlighting.
 
+## Server code
+
+- Server functions: start an async function with `"use server"`. Wrap reads in `query(fn, "key")` and form posts in `formAction(fn)`, both from `@solidjs/router`. They need a server target, not `static`.
+- Check the user and validate arguments inside every server function; a protected page does not protect them. Return `{ error }` for problems the visitor can fix; thrown messages are hidden in production unless wrapped in `markSafeError`.
+- Session cookies: `parseCookieHeader`, `serializeCookie` and `redirect(url, { headers: { "set-cookie": … } })` from `@solidjs/web`. Never put per-user data on an `ssg()` page.
+- Environment variables: schema in `env.ts`; read `virtual:solid-env/server` or `virtual:solid-env/client` (`VITE_` names only). Add `import "server-only"` to modules with secrets.
+
 ## i18n
 
 - Locales go in `ashlar({ i18n: { locales, defaultLocale } })`; spread `localeRouting()` into the router. The default locale has no URL prefix.
