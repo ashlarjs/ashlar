@@ -175,12 +175,13 @@ async function container(label: string, dockerArgs: string[], port: number) {
   const id = started.stdout.trim();
   const url = `http://localhost:${port}`;
   const stop = () => run("docker", ["rm", "-f", id], base);
+  const read = (file: string) => run("docker", ["exec", id, "cat", file], base).stdout;
   if (started.ok) {
     for (let i = 0; i < 80; i++) {
       try {
         await fetch(url);
         check(`${label}: starts`, true);
-        return { url, stop };
+        return { url, stop, read };
       } catch {
         await new Promise((r) => setTimeout(r, 250));
       }
@@ -193,14 +194,13 @@ async function container(label: string, dockerArgs: string[], port: number) {
 }
 
 /** Production-host checks beyond the browser: prerendered files as-is, and real 404s. */
-async function hostChecks(label: string, url: string, client: string) {
+async function hostChecks(label: string, url: string, file: string) {
   for (const page of ["/about", "/about/"]) {
     const res = await fetch(url + page);
     const body = await res.text();
-    const file = fs.readFileSync(path.join(client, "about/index.html"), "utf8");
     check(
       `${label}: ${page} is the prerendered file`,
-      res.status === 200 && body === file,
+      res.status === 200 && file !== "" && body === file,
       `status ${res.status}`,
     );
   }
@@ -343,7 +343,9 @@ for (const deploy of targets) {
       : null;
     if (server) {
       await browserChecks(browser, `${deploy}: docker`, server.url, title);
-      await hostChecks(`${deploy}: docker`, server.url, client);
+      // The image runs its own build, and every build has a new id, so compare with its file.
+      const about = server.read("/app/dist/client/about/index.html");
+      await hostChecks(`${deploy}: docker`, server.url, about);
       server.stop();
     }
     run("docker", ["rmi", "-f", image], base);
@@ -379,7 +381,8 @@ for (const deploy of targets) {
       const server = await container(`${deploy}: ${host}`, [...dockerArgs], port++);
       if (!server) continue;
       await browserChecks(browser, `${deploy}: ${host}`, server.url, title);
-      await hostChecks(`${deploy}: ${host}`, server.url, client);
+      const about = fs.readFileSync(path.join(client, "about/index.html"), "utf8");
+      await hostChecks(`${deploy}: ${host}`, server.url, about);
       server.stop();
     }
   }
