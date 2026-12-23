@@ -12,6 +12,7 @@ import {
   type NormalizedPwaConfig,
 } from "./pwa-core.ts";
 import { readAshlarInfo, type RenderMode, type StaticParams } from "./route.ts";
+import { outputPath } from "./output-path.ts";
 import { isServerTarget, SCAN_ENV, type DeployTarget } from "./deploy.ts";
 import {
   isDynamicRedirect,
@@ -144,9 +145,7 @@ function buildOutput(root: string, deploy: DeployTarget) {
 }
 
 function htmlTarget(clientDir: string, url: string) {
-  return url === "/"
-    ? path.join(clientDir, "index.html")
-    : path.join(clientDir, url.slice(1), "index.html");
+  return path.join(clientDir, outputPath(url), "index.html");
 }
 
 /**
@@ -414,7 +413,7 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
       warnings.push(`endpoint ${url} returned status ${res.status} — skipped.`);
       continue;
     }
-    const target = path.join(clientDir, url.slice(1));
+    const target = path.join(clientDir, outputPath(url));
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const body = Buffer.from(await res.arrayBuffer());
     fs.writeFileSync(target, body);
@@ -471,8 +470,23 @@ export async function prerender(options: PrerenderOptions = {}): Promise<Prerend
     fileSizes.set(manifestUrl, Buffer.byteLength(manifestBody, "utf8"));
 
     const swUrl = "/" + pwa.swFilename;
-    const { entries, version } = collectPrecacheUrls(clientDir, pwa, writtenPages);
-    const swBody = generateServiceWorker({ version, precache: entries, swUrl, pwa });
+    const { entries, version, pages, serverUrls } = collectPrecacheUrls(
+      clientDir,
+      pwa,
+      writtenPages,
+    );
+    if (pwa.offlineFallback && serverUrls.includes(pwa.offlineFallback))
+      warnings.push(
+        `pwa.offlineFallback ${pwa.offlineFallback} is not prerendered — offline visitors see it as it was when the service worker installed. Use an ssg() page or a file in public/.`,
+      );
+    const swBody = generateServiceWorker({
+      version,
+      precache: entries,
+      pages,
+      serverUrls,
+      swUrl,
+      pwa,
+    });
     const swTarget = path.join(clientDir, pwa.swFilename);
     fs.mkdirSync(path.dirname(swTarget), { recursive: true });
     fs.writeFileSync(swTarget, swBody, "utf8");

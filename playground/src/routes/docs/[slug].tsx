@@ -70,7 +70,7 @@ const getMetrics = query(async (slug: string) => {
 export const route = defineFileRoute("/docs/:slug", {
   search: searchSchema,
   preload: ({ params }) => void getDoc(params.slug),
-  info: ssg({ staticPaths: () => Object.keys(DOCS).map((slug) => ({ slug })) }),
+  info: ssg({ staticPaths: () => [...Object.keys(DOCS), "你好"].map((slug) => ({ slug })) }),
 });
 
 function LiveDemo(props: { slug: string }) {

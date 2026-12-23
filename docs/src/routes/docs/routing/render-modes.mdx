@@ -47,7 +47,7 @@ export const route = defineFileRoute("/blog/:slug", {
 ```
 
 `staticPaths` may be async. Without it, the build warns that nothing was prerendered for the
-route. An entry that leaves out a parameter is a build error.
+route. An entry that leaves out a parameter is skipped with a warning.
 
 ## The query string and hash
 

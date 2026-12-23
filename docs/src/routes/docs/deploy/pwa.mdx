@@ -71,11 +71,20 @@ some file changed, and the browser then downloads only the changed files. Instal
 nothing: if any download fails, the new worker does not install and the current one keeps
 serving. On activation, entries the new build no longer lists are removed.
 
-**Pages.** Navigations are network-first by default. When the network has not answered within
-`networkTimeoutSeconds` (3 seconds), the page comes from the cache, and the late answer still
-refreshes it. Offline, an uncached page gets `offlineFallback`. Navigation preload starts the page
-request while the worker boots. Pages are cached as they are visited, up to `pageCache` (50 pages,
-7 days), and only when the response is a `200` without `Cache-Control: private` or `no-store`.
+**Prerendered pages.** Navigations are network-first by default. When the network has not answered
+within `networkTimeoutSeconds` (3 seconds), the page comes from the cache, and the late answer still
+refreshes it. Navigation preload starts the page request while the worker boots. Pages outside the
+precache are cached as they are visited, up to `pageCache` (50 pages, 7 days), and only when the
+response is a `200` without `Cache-Control: private` or `no-store`.
+
+**Server-rendered pages.** An `ssr()` page can hold one visitor's data, so it always comes from the
+network, however slow, and is never stored. Offline, the visitor gets `offlineFallback`. If your
+server-rendered pages are the same for everyone, `cacheServerPages: true` treats them like
+prerendered ones.
+
+**Offline fallback.** Use an `ssg()` page such as `/offline`, or a file in `public/` such as
+`/offline.html`. The page shows at the address the visitor asked for, so a reload tries that page
+again.
 
 **Everything else.** Precached files come from the precache. Other images, fonts, scripts and
 styles are stale-while-revalidate, up to 100 entries for 30 days. Endpoints, server functions and
@@ -128,6 +137,8 @@ export function PwaBanner() {
 | `pageCache`             | `{ maxEntries: 50, maxAgeSeconds: 604800 }` | Limits for pages cached as they are visited.                                                                                                    |
 | `runtimeCaching`        | `[]`                                        | Rules for other requests: `{ match, strategy, maxEntries?, maxAgeSeconds?, networkTimeoutSeconds? }`.                                           |
 | `offlineFallback`       |                                             | Route served when an uncached navigation fails while offline, e.g. `"/offline"` or `"/"`.                                                       |
+| `cacheServerPages`      | `false`                                     | Also cache `ssr()` pages as they are visited, and serve them when the network is slow or offline.                                               |
+| `themeColor`            | `manifest.theme_color`                      | The `theme-color` of `<PwaHead />`: a colour, `{ light, dark }` for one per colour scheme, or `false` for none.                                 |
 | `precachePages`         | `true`                                      | Precache every prerendered HTML route automatically.                                                                                            |
 | `extraPrecache`         | `[]`                                        | Extra same-origin URLs to precache.                                                                                                             |
 | `excludePrecache`       | `[]`                                        | Prefix strings or RegExps omitted from the precache list.                                                                                       |

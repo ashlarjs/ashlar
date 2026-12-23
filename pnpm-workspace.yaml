@@ -3,6 +3,8 @@ packages:
   - "playground"
   - "docs"
 overrides:
+  # Quartzdocs brings its own ashlarjs: the docs site must build with this checkout's.
+  ashlarjs: workspace:*
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000 # vp toolchain vite-plus-core
   vitest@*: 5.1.2 # vp toolchain vitest
 

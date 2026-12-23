@@ -1,7 +1,7 @@
 import { isServer } from "@solidjs/web";
 import { createSignal, Show, type Accessor } from "solid-js";
 import config from "virtual:ashlarjs/config";
-import type { NormalizedPwaConfig } from "./pwa-core.ts";
+import type { NormalizedPwaConfig, PwaThemeColors } from "./pwa-core.ts";
 
 export type {
   NormalizedPwaConfig,
@@ -14,6 +14,7 @@ export type {
   PwaRuntimeRule,
   PwaStrategy,
   PwaShortcut,
+  PwaThemeColors,
 } from "./pwa-core.ts";
 
 type BeforeInstallPromptEvent = Event & {
@@ -168,8 +169,24 @@ export function PwaHead() {
       {(p) => (
         <>
           <link rel="manifest" href={`/${p().manifestFilename}`} />
-          <Show when={p().manifest.theme_color}>
+          <Show when={typeof p().themeColor === "string" && (p().themeColor as string)}>
             {(color) => <meta name="theme-color" content={color()} />}
+          </Show>
+          <Show when={typeof p().themeColor === "object" && (p().themeColor as PwaThemeColors)}>
+            {(colors) => (
+              <>
+                <meta
+                  name="theme-color"
+                  media="(prefers-color-scheme: light)"
+                  content={colors().light}
+                />
+                <meta
+                  name="theme-color"
+                  media="(prefers-color-scheme: dark)"
+                  content={colors().dark}
+                />
+              </>
+            )}
           </Show>
           <meta name="mobile-web-app-capable" content="yes" />
           <Show when={p().appleTouchIcon}>

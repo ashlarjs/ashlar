@@ -7,7 +7,7 @@ server rendering, prerendered pages and MDX, and builds for a static host, a Nod
 Cloudflare Workers. It does not wrap Solid in its own runtime: a page is a Solid component, a
 route is a `@solidjs/router` route, and the server is Solid's own start mode.
 
-> **Status:** 0.1, [on npm](https://www.npmjs.com/package/ashlarjs). The API can still change between
+> **Status:** 0.2, [on npm](https://www.npmjs.com/package/ashlarjs). The API can still change between
 > releases.
 
 ## What you get

@@ -215,6 +215,14 @@ try {
     (await p2.textContent("body"))?.includes("/nope"),
     staticHost ? "static 404.html, hydrated at the real URL" : "",
   );
+  const rUnicode = await p2.goto(`${base}/docs/你好`);
+  check(
+    "non-ASCII prerendered page is served as a file",
+    rUnicode.status() === 200 &&
+      (await servedStatic(rUnicode.url(), rUnicode.headers(), () => rUnicode.text())) &&
+      (await text(p2, "h1")) === "你好",
+    `status=${rUnicode.status()}`,
+  );
   const rDyn = await p2.goto(`${base}/docs/menu`);
   if (staticHost) {
     // Not prerendered: a static host answers 404 (the 404.html shell).
@@ -404,6 +412,17 @@ try {
   await pwaPage.goto(`${base}/offline-uncached-route`, { waitUntil: "domcontentloaded" });
   await pwaPage.waitForSelector('[data-testid="nav-home"]');
   check("pwa: uncached offline navigation serves offlineFallback", true);
+  await pwaPage.waitForFunction(() =>
+    document.documentElement.hasAttribute("data-ashlar-hydrated"),
+  );
+  await pwaPage.click('[data-testid="layout-counter"]');
+  check(
+    "pwa: the fallback hydrates and stays, at the address that was asked for",
+    (await text(pwaPage, "h1")) === "AshlarJS" &&
+      (await text(pwaPage, '[data-testid="layout-counter"]')).includes("1") &&
+      pwaPage.url().endsWith("/offline-uncached-route"),
+    pwaPage.url(),
+  );
 
   await pwaCtx.setOffline(false);
 

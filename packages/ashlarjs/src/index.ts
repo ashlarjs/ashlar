@@ -34,5 +34,6 @@ export {
   type PwaNavigationStrategy,
   type PwaRegisterType,
   type PwaShortcut,
+  type PwaThemeColors,
   type PwaState,
 } from "./pwa.tsx";
