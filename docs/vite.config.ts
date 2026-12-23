@@ -18,6 +18,7 @@ export default defineConfig({
       groups: [
         { title: "Getting started", icon: "book" },
         { title: "Routing", icon: "navigation" },
+        { title: "Server", icon: "terminal" },
         { title: "Content", icon: "type" },
         { title: "Deploy", icon: "server" },
         { title: "Reference", icon: "code" },

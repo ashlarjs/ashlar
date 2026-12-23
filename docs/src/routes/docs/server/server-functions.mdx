@@ -1,0 +1,126 @@
+---
+title: Server functions
+description: Call code that runs only on the server from a page, to read data and save forms.
+order: 1
+---
+
+A function that starts with `"use server"` runs on the server. A page calls it like any async
+function; in the browser the call becomes a request. Its body, and the modules only it uses, are
+left out of the browser's JavaScript.
+
+Server functions need a server, so they work with `deploy: "node"`, `"bun"` and `"cloudflare"`, not
+with `"static"`.
+
+## Reading data
+
+Wrap a read in the router's `query`, start it from `preload`, and read it in a memo:
+
+```ts
+// src/notes.ts
+import { query } from "@solidjs/router";
+import { db } from "./server/db";
+
+export const getNotes = query(async () => {
+  "use server";
+  return db.notes.list();
+}, "notes");
+```
+
+```tsx
+// src/routes/notes.tsx
+import { defineFileRoute } from "@solidjs/router/fs";
+import { createMemo, For } from "solid-js";
+import { getNotes } from "../notes";
+
+export const route = defineFileRoute("/notes", {
+  preload: () => void getNotes(),
+});
+
+export default function Notes() {
+  const notes = createMemo(() => getNotes());
+  return (
+    <ul>
+      <For each={notes()}>{(note) => <li>{note.text}</li>}</For>
+    </ul>
+  );
+}
+```
+
+On the first load the server calls the function directly. After that, navigating to the page fetches
+the data.
+
+## Saving a form
+
+`formAction` gives a server function a URL that a form can post to:
+
+```ts
+// src/notes.ts
+import { formAction } from "@solidjs/router";
+import { db } from "./server/db";
+
+export const addNote = formAction(async (form: FormData) => {
+  "use server";
+  const text = String(form.get("text") ?? "").trim();
+  if (!text) return { error: "Write something first." };
+  await db.notes.create(text);
+});
+```
+
+```tsx
+<form action={addNote} method="post">
+  <input name="text" aria-label="Note" />
+  <button>Add</button>
+</form>
+```
+
+When it finishes, the queries on the page are fetched again, so the new note appears. The form also
+works before JavaScript loads, or without it. While it is being sent, the form has
+`aria-busy="true"`.
+
+Read what the function returned with `useSubmissions`:
+
+```tsx
+import { useSubmissions } from "@solidjs/router";
+import { Show } from "solid-js";
+
+const submissions = useSubmissions(addNote);
+
+<Show when={submissions.at(-1)?.result?.error}>{(error) => <p role="alert">{error()}</p>}</Show>;
+```
+
+To go to another page afterwards, throw `redirect("/notes")` from `@solidjs/web`.
+
+## Check every call
+
+Anyone can send a request to a server function, with any arguments. TypeScript types are not checked
+at run time. In each function:
+
+- check who is calling, even if the page is already protected. See
+  [Authentication](/docs/server/authentication);
+- validate the arguments;
+- return only the fields the page needs, because the browser receives all of them.
+
+Requests from other sites are refused by default.
+
+## Keeping a module on the server
+
+Add `import "server-only"` to modules that hold secrets or database code. The build then fails if
+one would reach the browser:
+
+```ts
+// src/server/db.ts
+import "server-only";
+```
+
+For TypeScript, add the types once:
+
+```ts
+// src/env.d.ts
+/// <reference types="@solidjs/vite-plugin/boundary-modules" />
+```
+
+## Server function or endpoint?
+
+Use a server function for your own pages. Use an [endpoint](/docs/routing/endpoints) when something
+else calls it, such as a webhook, a mobile app or a feed reader, because an endpoint has a URL and
+a response format you choose.

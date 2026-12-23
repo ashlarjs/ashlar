@@ -260,6 +260,8 @@ export function ashlar(options: AshlarViteOptions = {}): PluginOption[] {
 
   const userExtensions = options.solid?.extensions ?? [];
   const solidPlugin = solid({
+    // Without this a `"use server"` body is not split out: it would run in, and ship to, the browser.
+    serverFunctions: true,
     ...options.solid,
     ssr: options.ssr ?? true,
     extensions: [...new Set([".jsx", ".tsx", ".mdx", ...userExtensions])],
